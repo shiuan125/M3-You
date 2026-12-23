@@ -20,8 +20,8 @@ from PIL import Image, ImageDraw, ImageFont
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 W, H = 390, 390
 CX, CY, R = W / 2.0, H / 2.0, W / 2.0
-COLOR_DATE_WEEKEND = (0xFF, 0x7B, 0x89)
 THEME_FROST_BLUE = 8
+THEME_CARAMEL_PEACH = 9
 
 
 def hex_to_rgb(val: int) -> tuple[int, int, int]:
@@ -43,6 +43,7 @@ THEME_NAMES = [
     ("6", "Butter Mint",       "奶油黃薄荷綠"),
     ("7", "Lime Periwinkle",   "萊姆黃綠長春花紫"),
     ("8", "Frost Blue",        "冰霧藍"),
+    ("9", "Caramel Peach",     "焦糖蜜桃"),
 ]
 
 THEME_PALETTES_HEX = [
@@ -108,6 +109,13 @@ THEME_PALETTES_HEX = [
         0x81AFDE, 0x6695C2, 0xE2EEFC, 0x162A42,
         0xA6C9EC, 0x142C4A, 0x8BB6E0, 0x10253E, 0xC7DDF2, 0x142B46,
         0x162436, 0xE0EEFC, 0x9BC5EB, 0x40546B,
+    ],
+    # 9: Caramel Peach (diagonal terracotta peach / caramel cinnamon with warm latte-coffee earth palette)
+    [
+        0xF5E6D8, 0xD99682, 0x36241C, 0xF5E6D8,
+        0xD99682, 0xAD673C, 0x2A1C15, 0xF5E6D8,
+        0xE4AE9B, 0x3B1D12, 0xC88055, 0x2D160C, 0xEED8C5, 0x3E2215,
+        0x2B1D16, 0xF5E6D8, 0xD99682, 0x5E463B,
     ],
 ]
 
@@ -187,38 +195,64 @@ class BMFont:
             x += info["xadvance"]
 
 
-def draw_radial_text(img, text, font, center_deg, radius, color, extra_px=0.0, red_prefix_len=0, cx=None, cy=None):
+def draw_radial_text(img, text, font, center_deg, radius, color, extra_px=0.0, cx=None, cy=None):
+    """Simulate native Connect IQ drawRadialText with accurate glyph advance, kerning, and convex-arc spacing."""
     if cx is None:
         cx = img.width / 2.0
     if cy is None:
         cy = img.height / 2.0
+    if not text:
+        return
+
     tmp = Image.new("RGBA", (1, 1), (0, 0, 0, 0))
     td = ImageDraw.Draw(tmp)
-    widths = [td.textlength(c, font=font) for c in text]
-    total_w = sum(widths) + extra_px * max(0, len(text) - 1)
-    total_ang = math.degrees(total_w / radius)
+
+    # Use cumulative string textlength deltas to preserve true font kerning (e.g., W-E-D)
+    cum_w = [0.0]
+    for i in range(1, len(text) + 1):
+        cum_w.append(td.textlength(text[:i], font=font))
+    advs = [cum_w[i + 1] - cum_w[i] for i in range(len(text))]
+
+    # Account for convex arc expansion at glyph cap top so wide upper letters (W/T/V) never crowd neighbors
+    ref_bb = td.textbbox((0, 0), "H", font=font)
+    cap_h = max(8.0, float(ref_bb[3] - ref_bb[1]))
+    r_arc = max(20.0, radius - cap_h * 0.35)
+
+    total_w = cum_w[-1] + extra_px * max(0, len(text) - 1)
+    total_ang = math.degrees(total_w / r_arc)
     cur_deg = center_deg + total_ang / 2.0
 
-    for idx, (ch, cw) in enumerate(zip(text, widths)):
-        ch_ang = math.degrees(cw / radius)
+    # 2x supersampled glyph placement to eliminate integer-pixel jitter between adjacent characters
+    ss = 2
+    hi_font = ImageFont.truetype(font.path, int(round(font.size * ss)))
+    hi_ref_bb = td.textbbox((0, 0), "H", font=hi_font)
+    hi_mid_y = (hi_ref_bb[1] + hi_ref_bb[3]) / 2.0
+
+    layer = Image.new("RGBA", (img.width * ss, img.height * ss), (0, 0, 0, 0))
+    for idx, (ch, adv) in enumerate(zip(text, advs)):
+        ch_ang = math.degrees(adv / r_arc)
         mid_deg = cur_deg - ch_ang / 2.0
         cur_deg -= ch_ang
         if idx < len(text) - 1:
-            cur_deg -= math.degrees(extra_px / radius)
+            cur_deg -= math.degrees(extra_px / r_arc)
         if ch == " ":
             continue
 
-        ch_col = COLOR_DATE_WEEKEND if idx < red_prefix_len else color
-        ch_img = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
+        ch_adv_hi = td.textlength(ch, font=hi_font)
+        ch_img = Image.new("RGBA", (128, 128), (0, 0, 0, 0))
         cd = ImageDraw.Draw(ch_img)
-        cd.text((32, 32), ch, font=font, fill=ch_col + (255,), anchor="mm")
+        # Preserve authentic horizontal side-bearings and uniform baseline across all glyphs
+        cd.text((64.0 - ch_adv_hi / 2.0, 64.0 - hi_mid_y), ch, font=hi_font, fill=color + (255,))
         rot = mid_deg - 90.0
         rot_img = ch_img.rotate(rot, resample=Image.Resampling.BICUBIC, expand=True)
 
         rad = math.radians(mid_deg)
-        px = cx + radius * math.cos(rad)
-        py = cy - radius * math.sin(rad)
-        img.alpha_composite(rot_img, (int(round(px - rot_img.width / 2)), int(round(py - rot_img.height / 2))))
+        px = (cx + radius * math.cos(rad)) * ss
+        py = (cy - radius * math.sin(rad)) * ss
+        layer.alpha_composite(rot_img, (int(round(px - rot_img.width / 2.0)), int(round(py - rot_img.height / 2.0))))
+
+    down = layer.resize((img.width, img.height), Image.Resampling.LANCZOS)
+    img.alpha_composite(down, (0, 0))
 
 
 def quad_bezier(x0, y0, x1, y1, x2, y2, t):
@@ -654,7 +688,7 @@ def render_watchface(
     top_kind = top_cfg["kind"]
     top_text = top_cfg["text"]
 
-    arc_r = R * 0.876
+    arc_r = R * 0.938
     start_deg, span_deg = 84.0, 27.0
     end_deg = start_deg - span_deg
     if not is_aod:
@@ -666,14 +700,14 @@ def render_watchface(
             draw_end = end_deg if top_prog >= 0.995 else active_end
             draw_arc_ss(arc_r, pen_w, start_deg, draw_end, col["batt_arc"], ccw=False)
 
-    # Icon at ~51.4 deg
+    # Icon
     item_gap_deg = 1.6
     text_gap_deg = 1.8
-    icon_half_left_deg = 3.0
-    icon_half_right_deg = 3.4
+    icon_half_left_deg = 2.8
+    icon_half_right_deg = 3.2
     icon_center_deg = (end_deg - 1.0) - item_gap_deg - icon_half_left_deg
     batt_col = col["aod_batt"] if is_aod else col["batt_txt"]
-    icon_r = R * 0.871
+    icon_r = R * 0.932
     rad = math.radians(icon_center_deg)
     bx, by = CX + icon_r * math.cos(rad), CY - icon_r * math.sin(rad)
     if top_kind == "battery":
@@ -724,13 +758,12 @@ def render_watchface(
     hr_cx, hr_cy = float(chip_cx), float(top_y + chip_r * 3 + chip_gap)
     wx_cx, wx_cy = float(chip_cx), float(top_y + chip_r * 4 + chip_gap * 2 + pill_ry)
 
-    # Fonts
-    garmin_bionic = os.path.expandvars(r"%APPDATA%\Garmin\ConnectIQ\Fonts\Bionic_Bold.ttf")
+    # Fonts (Date & Top-Arc match Widget Heart-Rate font size & cap height: 0.056*W = 22px @ 390, 25px @ 454)
     roboto_bld = os.path.join(BASE_DIR, "tools", "fonts", "Roboto-Bold.ttf")
-    f_bld_arc = garmin_bionic if os.path.exists(garmin_bionic) else (roboto_bld if os.path.exists(roboto_bld) else r"C:\Windows\Fonts\segoeuib.ttf")
     f_bld = r"C:\Windows\Fonts\segoeuib.ttf"
-    font_date           = ImageFont.truetype(f_bld_arc, round(W * 0.052))
-    font_arc            = ImageFont.truetype(f_bld_arc, round(W * 0.049))
+    f_bld_arc = roboto_bld if os.path.exists(roboto_bld) else f_bld
+    font_date           = ImageFont.truetype(f_bld_arc, round(W * 0.056))
+    font_arc            = ImageFont.truetype(f_bld_arc, round(W * 0.056))
     font_widget         = ImageFont.truetype(f_bld, round(W * 0.056))
     font_widget_compact = ImageFont.truetype(f_bld, round(W * 0.047))
     font_steps          = ImageFont.truetype(f_bld, round(W * 0.052))
@@ -802,11 +835,11 @@ def render_watchface(
     step_str = bot_cfg["text"]
 
     if not is_aod:
-        pill_r = R * 0.778
+        pill_r = R * 0.834
         pill_thick = round(W * 0.126)
         draw_arc_ss(pill_r, pill_thick, 243.0, 297.0, col["st_bg"], ccw=True)
 
-    prog_r = R * 0.836
+    prog_r = R * 0.896
     prog_thick = 3 if is_aod else max(4, round(W * 0.0128))
     prog_start, prog_end = 245.0, 295.0
     active_end_st = prog_start + (prog_end - prog_start) * step_prog
@@ -821,7 +854,7 @@ def render_watchface(
     if step_prog > 0.005:
         draw_wavy_arc_ccw_ss(prog_r, prog_thick, prog_start, active_end_st, prog_start, wave_amp_st, wave_len_st, w_act_col)
 
-    text_y = round(CY + R * 0.706)
+    text_y = round(CY + R * 0.764)
     bot_font = font_steps
     tw_st = _meas_draw.textlength(step_str, font=bot_font)
     icon_w_st = round(W * 0.054)
@@ -857,12 +890,13 @@ def render_watchface(
 
     h_col = col["aod_hour"] if is_aod else col["hour"]
     m_col = col["aod_min"]  if is_aod else col["min"]
-    is_frost = ((theme_idx % len(THEME_PALETTES_HEX)) == THEME_FROST_BLUE)
+    t_mod = theme_idx % len(THEME_PALETTES_HEX)
+    is_diagonal = t_mod in (THEME_FROST_BLUE, THEME_CARAMEL_PEACH)
 
     c_h0 = h_col
-    c_h1 = m_col if is_frost else h_col
+    c_h1 = m_col if is_diagonal else h_col
     c_m0 = m_col
-    c_m1 = h_col if is_frost else m_col
+    c_m1 = h_col if is_diagonal else m_col
 
     def draw_layered_digit(ch, cx0, cy0, rgb, mask_layer):
         if mask_layer:
@@ -897,15 +931,14 @@ def render_watchface(
         )
         sec_font.draw_centered(img, sec_cx, sec_cy, sec_str, col["sec_txt"])
 
-    # Top-left Curved Date & Top-right Battery Percentage (Crisp compact arc matching reference)
-    red_len = (3 if date_str[:3].upper() in ("SAT", "SUN") else 0) if not is_aod else 0
+    # Top-left Curved Date & Top-right Battery Percentage (unified with Heart-Rate widget cap height, native single radial draw)
     date_col = col["aod_date"] if is_aod else col["date"]
-    draw_radial_text(img, date_str, font_date, 121.3, R * 0.864, date_col, extra_px=W * 0.0028, red_prefix_len=red_len)
+    draw_radial_text(img, date_str, font_date, 121.0, R * 0.918, date_col, extra_px=0.0)
 
     val_px = d1.textlength(top_text, font=font_arc)
     val_deg = math.degrees(val_px / arc_r)
     val_center_deg = (icon_center_deg - icon_half_right_deg) - text_gap_deg - (val_deg / 2.0)
-    draw_radial_text(img, top_text, font_arc, val_center_deg, R * 0.863, batt_col, extra_px=0.0)
+    draw_radial_text(img, top_text, font_arc, val_center_deg, R * 0.918, batt_col, extra_px=0.0)
 
     # Right 3-chip values (auto-compact for long text; skip when kind == "none")
     if c1_cfg["kind"] != "none":
@@ -954,7 +987,7 @@ def compute_aod_opr(aod_img_no_bezel: Image.Image) -> tuple[float, float]:
 
 def render_all_8_themes_grid(out_path: str):
     total = len(THEME_NAMES)
-    cols = 3 if total == 9 else 4
+    cols = 5 if total == 10 else (3 if total == 9 else 4)
     rows = (total + cols - 1) // cols
     pad_x, pad_y = 32, 30
     label_h = 46

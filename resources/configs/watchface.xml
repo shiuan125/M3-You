@@ -10,6 +10,7 @@
             <style id="6" label="@Strings.Theme6"/>
             <style id="7" label="@Strings.Theme7"/>
             <style id="8" label="@Strings.Theme8"/>
+            <style id="9" label="@Strings.Theme9"/>
         </styles>
     </watchface-config>
 </resources>

@@ -19,9 +19,9 @@ class MaterialUi3View extends WatchUi.WatchFace {
     // [8] chip1Bg, [9] chip1Fg, [10] chip2Bg, [11] chip2Fg, [12] chip3Bg, [13] chip3Fg,
     // [14] stepCapsuleBg, [15] stepTextColor, [16] stepWaveActive, [17] stepWaveTrack
     // -------------------------------------------------------------------------
-    private const THEME_COUNT = 9;
+    private const THEME_COUNT = 10;
     private const THEME_FROST_BLUE = 8;
-    private const COLOR_DATE_WEEKEND = 0xFF7B89;
+    private const THEME_CARAMEL_PEACH = 9;
     private const STORAGE_LAST_WFC_STYLE = "LastWfcStyleId";
 
     private const THEME_PALETTES as Array<Array<Number>> = [
@@ -87,6 +87,13 @@ class MaterialUi3View extends WatchUi.WatchFace {
             0x81AFDE, 0x6695C2, 0xE2EEFC, 0x162A42,
             0xA6C9EC, 0x142C4A, 0x8BB6E0, 0x10253E, 0xC7DDF2, 0x142B46,
             0x162436, 0xE0EEFC, 0x9BC5EB, 0x40546B
+        ],
+        // 9: Caramel Peach (diagonal terracotta peach / caramel cinnamon with warm latte-coffee earth palette)
+        [
+            0xF5E6D8, 0xD99682, 0x36241C, 0xF5E6D8,
+            0xD99682, 0xAD673C, 0x2A1C15, 0xF5E6D8,
+            0xE4AE9B, 0x3B1D12, 0xC88055, 0x2D160C, 0xEED8C5, 0x3E2215,
+            0x2B1D16, 0xF5E6D8, 0xD99682, 0x5E463B
         ]
     ];
 
@@ -134,12 +141,6 @@ class MaterialUi3View extends WatchUi.WatchFace {
     private var _aodWaveTrk as Number = 0x33323A;
 
     private var _isSleeping as Boolean = false;
-
-    // Cached radial date glyph metrics (recomputed only when date string or spacing changes)
-    private var _cachedDateText as String = "";
-    private var _cachedDateWidths as Array<Float> = [] as Array<Float>;
-    private var _cachedDateTotalPx as Float = 0.0f;
-    private var _cachedDateExtraPx as Float = -1.0f;
 
     // Layout metrics (computed dynamically for 390x390 vivoactive 6, 416x416 fr265 & 454x454 venu 3)
     private var _w as Number = 390;
@@ -399,18 +400,18 @@ class MaterialUi3View extends WatchUi.WatchFace {
         _fontSec  = WatchUi.loadResource(Rez.Fonts.SecDigits) as WatchUi.FontResource;
 
         if (Graphics has :getVectorFont) {
-            var dateSize    = (_w * 0.052f + 0.5f).toNumber();
-            var arcSize     = (_w * 0.049f + 0.5f).toNumber();
             var widSize     = (_w * 0.056f + 0.5f).toNumber();
+            var dateSize    = widSize;
+            var arcSize     = widSize;
             var widCompSize = (_w * 0.047f + 0.5f).toNumber();
             var stpSize     = (_w * 0.052f + 0.5f).toNumber();
 
             _fontDate = Graphics.getVectorFont({
-                :face => ["BionicBold", "RobotoCondensedBold", "NotoSansSCMedium", "NanumGothicBold", "RobotoRegular"],
+                :face => ["RobotoCondensedBold", "BionicBold", "NotoSansSCMedium", "NanumGothicBold", "RobotoRegular"],
                 :size => dateSize
             });
             _fontArc = Graphics.getVectorFont({
-                :face => ["BionicBold", "RobotoCondensedBold", "NotoSansSCMedium", "NanumGothicBold", "RobotoRegular"],
+                :face => ["RobotoCondensedBold", "BionicBold", "NotoSansSCMedium", "NanumGothicBold", "RobotoRegular"],
                 :size => arcSize
             });
             var vfWidget = Graphics.getVectorFont({
@@ -507,7 +508,7 @@ class MaterialUi3View extends WatchUi.WatchFace {
         }
 
         // 1. Top-left curved date ("TUE, DEC 22")
-        drawCurvedDate(dc, 0.0f, 0.0f, _cDate, true);
+        drawCurvedDate(dc, 0.0f, 0.0f, _cDate);
 
         // 2. Top-right configurable progress arc (default: Battery)
         drawTopArcSection(dc, clockTime, 0.0f, 0.0f, false);
@@ -540,7 +541,7 @@ class MaterialUi3View extends WatchUi.WatchFace {
         }
 
         // 1. Top-left curved date
-        drawCurvedDate(dc, shiftX, shiftY, _aodDate, false);
+        drawCurvedDate(dc, shiftX, shiftY, _aodDate);
 
         // 2. Top-right icon + value ONLY (no progress arc)
         drawTopArcSection(dc, clockTime, shiftX, shiftY, true);
@@ -555,7 +556,7 @@ class MaterialUi3View extends WatchUi.WatchFace {
 
         var fontOut = _fontTimeOutline;
         if (fontOut != null) {
-            var isDiagonal = (_themeIndex == THEME_FROST_BLUE);
+            var isDiagonal = (_themeIndex == THEME_FROST_BLUE || _themeIndex == THEME_CARAMEL_PEACH);
             drawLayeredClock(dc, fontOut, _fontTimeMask, hourStr, minStr, col0X, col1X, hourY, minY, _aodHour, _aodMin, HolidayEggs.NONE, isDiagonal);
         }
 
@@ -569,9 +570,9 @@ class MaterialUi3View extends WatchUi.WatchFace {
     }
 
     // -------------------------------------------------------------------------
-    // 1. Top-Left Curved Date ("TUE, DEC 22")
+    // 1. Top-Left Curved Date ("TUE, DEC 22") - single native drawRadialText for uniform kerning
     // -------------------------------------------------------------------------
-    private function drawCurvedDate(dc as Dc, shiftX as Float, shiftY as Float, textColor as Number, highlightWeekend as Boolean) as Void {
+    private function drawCurvedDate(dc as Dc, shiftX as Float, shiftY as Float, textColor as Number) as Void {
         var now = Gregorian.info(Time.now(), Time.FORMAT_SHORT);
         var dowIdx = (now.day_of_week as Number) - 1;
         if (dowIdx < 0 || dowIdx >= 7) { dowIdx = 0; }
@@ -579,87 +580,26 @@ class MaterialUi3View extends WatchUi.WatchFace {
         if (monIdx < 0 || monIdx >= 12) { monIdx = 0; }
 
         var dateStr = WEEKDAYS[dowIdx] + ", " + MONTHS[monIdx] + " " + now.day.format("%d");
-        var isWeekend = highlightWeekend && (dowIdx == 0 || dowIdx == 6);
 
+        dc.setColor(textColor, Graphics.COLOR_TRANSPARENT);
         var fontDate = _fontDate;
         if (fontDate != null && (dc has :drawRadialText)) {
-            var arcR = _r * 0.864f;
-            var extraSpacing = _w * 0.0028f;
-            drawSpacedRadialText(dc, fontDate, dateStr, 121.3f, arcR, extraSpacing, textColor, isWeekend ? 3 : 0, shiftX, shiftY);
+            var radInt = (_r * 0.918f + 0.5f).toNumber();
+            dc.drawRadialText(
+                (_cx + shiftX + 0.5f).toNumber(),
+                (_cy + shiftY + 0.5f).toNumber(),
+                fontDate,
+                dateStr,
+                Graphics.TEXT_JUSTIFY_CENTER,
+                121,
+                radInt,
+                Graphics.RADIAL_TEXT_DIRECTION_CLOCKWISE
+            );
         } else {
             var fbFont = Graphics.FONT_XTINY;
             var fbX = (_w * 0.34f + shiftX).toNumber();
             var fbY = (_h * 0.12f + shiftY).toNumber();
-            dc.setColor(textColor, Graphics.COLOR_TRANSPARENT);
             dc.drawText(fbX, fbY, fbFont, dateStr, Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER);
-        }
-    }
-
-    private function drawSpacedRadialText(
-        dc as Dc,
-        font as Graphics.VectorFont,
-        text as String,
-        centerDeg as Float,
-        radius as Float,
-        extraPx as Float,
-        baseColor as Number,
-        redPrefixLen as Number,
-        shiftX as Float,
-        shiftY as Float
-    ) as Void {
-        var len = text.length();
-        if (len == 0) {
-            return;
-        }
-        var widths = _cachedDateWidths;
-        var totalArcPx = _cachedDateTotalPx;
-        if (!text.equals(_cachedDateText) || widths.size() != len || _cachedDateExtraPx != extraPx) {
-            widths = new Array<Float>[len];
-            totalArcPx = 0.0f;
-            for (var i = 0; i < len; i++) {
-                var ch = text.substring(i, i + 1);
-                var w = (ch != null) ? dc.getTextWidthInPixels(ch, font).toFloat() : 0.0f;
-                widths[i] = w;
-                totalArcPx += w;
-                if (i < len - 1) {
-                    totalArcPx += extraPx;
-                }
-            }
-            _cachedDateText = text;
-            _cachedDateWidths = widths;
-            _cachedDateTotalPx = totalArcPx;
-            _cachedDateExtraPx = extraPx;
-        }
-
-        var radToDeg = 180.0 / Math.PI;
-        var totalDeg = ((totalArcPx / radius) * radToDeg).toFloat();
-        var curDeg = centerDeg + totalDeg / 2.0f;
-        var radInt = radius.toNumber();
-        var cxInt = (_cx + shiftX).toNumber();
-        var cyInt = (_cy + shiftY).toNumber();
-
-        for (var i = 0; i < len; i++) {
-            var ch = text.substring(i, i + 1);
-            var chDeg = ((widths[i] / radius) * radToDeg).toFloat();
-            var midDeg = curDeg - chDeg / 2.0f;
-            if (ch != null && !ch.equals(" ")) {
-                var chColor = (i < redPrefixLen) ? COLOR_DATE_WEEKEND : baseColor;
-                dc.setColor(chColor, Graphics.COLOR_TRANSPARENT);
-                dc.drawRadialText(
-                    cxInt,
-                    cyInt,
-                    font,
-                    ch,
-                    Graphics.TEXT_JUSTIFY_CENTER,
-                    (midDeg + 0.5f).toNumber(),
-                    radInt,
-                    Graphics.RADIAL_TEXT_DIRECTION_CLOCKWISE
-                );
-            }
-            curDeg -= chDeg;
-            if (i < len - 1) {
-                curDeg -= ((extraPx / radius) * radToDeg).toFloat();
-            }
         }
     }
 
@@ -677,7 +617,7 @@ class MaterialUi3View extends WatchUi.WatchFace {
         var progress = reading.progress;
         var valStr = reading.shortStr;
 
-        var arcR = _r * 0.876f;
+        var arcR = _r * 0.938f;
         var startDeg = 84.0f;
         var spanDeg  = 27.0f;
         var endDeg   = startDeg - spanDeg; // 57.0 deg
@@ -697,13 +637,13 @@ class MaterialUi3View extends WatchUi.WatchFace {
             }
         }
 
-        // Tightly spaced icon + crisp value matching reference arc band (~51.4 deg icon, ~40.1 deg text)
+        // Tightly spaced icon + crisp value matching reference arc band
         var itemGapDeg       = 1.6f;
         var textGapDeg       = 1.8f;
-        var iconHalfLeftDeg  = 3.0f;
-        var iconHalfRightDeg = 3.4f;
+        var iconHalfLeftDeg  = 2.8f;
+        var iconHalfRightDeg = 3.2f;
         var arcOuterRightDeg = endDeg - 1.0f;
-        var iconCenterDeg    = arcOuterRightDeg - itemGapDeg - iconHalfLeftDeg; // ~51.4 deg
+        var iconCenterDeg    = arcOuterRightDeg - itemGapDeg - iconHalfLeftDeg;
 
         var iconColor = isAod ? _aodBatt : _cBattTxt;
         FieldIcons.drawArcIcon(
@@ -711,7 +651,7 @@ class MaterialUi3View extends WatchUi.WatchFace {
             _slotTopArc,
             _cx + shiftX,
             _cy + shiftY,
-            _r * 0.871f,
+            _r * 0.932f,
             iconCenterDeg,
             _w,
             progress,
@@ -726,7 +666,7 @@ class MaterialUi3View extends WatchUi.WatchFace {
             var valDeg = ((valPx / arcR) * (180.0 / Math.PI)).toFloat();
             var iconOuterRightDeg = iconCenterDeg - iconHalfRightDeg;
             var valCenterDeg = iconOuterRightDeg - textGapDeg - (valDeg / 2.0f);
-            var textArcR = (_r * 0.863f).toNumber();
+            var textArcR = (_r * 0.918f).toNumber();
             dc.drawRadialText(
                 (_cx + shiftX).toNumber(),
                 (_cy + shiftY).toNumber(),
@@ -766,7 +706,7 @@ class MaterialUi3View extends WatchUi.WatchFace {
         var fontFil = _fontTime;
         if (fontFil != null) {
             var holiday = _holidayEggsEnabled ? HolidayEggs.getTodayHoliday() : HolidayEggs.NONE;
-            var isDiagonal = (_themeIndex == THEME_FROST_BLUE);
+            var isDiagonal = (_themeIndex == THEME_FROST_BLUE || _themeIndex == THEME_CARAMEL_PEACH);
             drawLayeredClock(dc, fontFil, _fontTimeMask, hourStr, minStr, col0X, col1X, hourY, minY, _cHour, _cMin, holiday, isDiagonal);
         }
 
@@ -1094,13 +1034,13 @@ class MaterialUi3View extends WatchUi.WatchFace {
 
         // Curved dark capsule background ONLY in Active mode (removed completely in AOD)
         if (!isAod) {
-            var pillR     = _r * 0.778f;
+            var pillR     = _r * 0.834f;
             var pillThick = (_w * 0.126f + 0.5f).toNumber();
             drawRoundedArcCCW(dc, baseCx, baseCy, pillR, pillThick, 243.0f, 297.0f, _cStepBg);
         }
 
         // Full-span continuous sine-wave progress bar hugging the bottom bezel curve
-        var progR     = _r * 0.836f;
+        var progR     = _r * 0.896f;
         var progThick = isAod ? 3 : (_w * 0.0128f + 0.5f).toNumber();
         if (!isAod && progThick < 4) { progThick = 4; }
 
@@ -1124,7 +1064,7 @@ class MaterialUi3View extends WatchUi.WatchFace {
         }
 
         // Icon + value centered inside curved capsule
-        var textY   = (baseCy + _r * 0.706f).toNumber();
+        var textY   = (baseCy + _r * 0.764f).toNumber();
         var useFont = _fontSteps;
         var textW   = dc.getTextWidthInPixels(valStr, useFont);
         var iconW   = (_w * 0.054f + 0.5f).toNumber();
