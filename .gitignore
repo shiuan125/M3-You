@@ -1,0 +1,51 @@
+# =============================================================================
+# Garmin Connect IQ (Monkey C) Build & Debug Artifacts
+# =============================================================================
+bin/
+*.prg
+*.iq
+*.prg.debug.xml
+*-settings.json
+mir/
+external-mir/
+internal-mir/
+*.mir
+gen/
+
+# =============================================================================
+# Developer Signing Keys & Secrets (NEVER commit private keys)
+# =============================================================================
+*.der
+*.pem
+*.key
+*.p12
+*.jks
+developer_key
+developer_key*
+.env
+.env.*
+
+# =============================================================================
+# Python Tooling & Virtual Environments
+# =============================================================================
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.pytest_cache/
+
+# =============================================================================
+# OS & Editor / IDE Files
+# =============================================================================
+.DS_Store
+Thumbs.db
+Desktop.ini
+ehthumbs.db
+.idea/
+.vscode/
+*.swp
+*.swo
+*.bak
+*~

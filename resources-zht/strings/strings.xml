@@ -1,0 +1,51 @@
+<strings>
+    <string id="AppName">M3 You</string>
+    <string id="MenuTitle">M3 You 設定</string>
+    <string id="On">開啟</string>
+    <string id="Off">關閉</string>
+
+    <string id="SettingThemePreset">主題配色</string>
+    <string id="SettingHolidayEggs">節日彩蛋</string>
+    <string id="SettingSlotTopArc">右上弧形進度條</string>
+    <string id="SettingSlotBottomWave">底部波紋進度條</string>
+    <string id="SettingSlotChipTop">右上餅乾晶片</string>
+    <string id="SettingSlotChipMid">右中幸運草晶片</string>
+    <string id="SettingSlotChipBot">右下藥丸晶片</string>
+    <string id="SettingCalorieGoal">每日卡路里目標</string>
+    <string id="SettingDualTimeOffset">第二時區 (UTC偏移)</string>
+
+    <string id="Theme0">薰衣草紫</string>
+    <string id="Theme1">薄荷青檸綠</string>
+    <string id="Theme2">暖奶油珊瑚橘</string>
+    <string id="Theme3">櫻花粉丁香紫</string>
+    <string id="Theme4">薰衣草薄荷</string>
+    <string id="Theme5">矢車菊藍珊瑚橘</string>
+    <string id="Theme6">奶油黃薄荷綠</string>
+    <string id="Theme7">萊姆黃綠長春花紫</string>
+    <string id="Theme8">冰霧藍</string>
+
+    <string id="DataBattery">電量</string>
+    <string id="DataSteps">步數</string>
+    <string id="DataBodyBattery">身體能量</string>
+    <string id="DataStress">壓力</string>
+    <string id="DataIntensityMin">每週熱血時間</string>
+    <string id="DataPrecipChance">降雨機率</string>
+    <string id="DataHumidity">相對濕度</string>
+    <string id="DataUvIndex">紫外線指數</string>
+    <string id="DataMoveBar">久坐提示</string>
+    <string id="DataCalories">今日卡路里</string>
+    <string id="DataFloors">爬樓層數</string>
+    <string id="DataHeartRate">心率</string>
+    <string id="DataWeather">天氣與溫度</string>
+    <string id="DataFeelsLike">體感溫度</string>
+    <string id="DataDistance">移動距離</string>
+    <string id="DataNotifications">未讀通知</string>
+    <string id="DataSunEvent">日出 / 日落</string>
+    <string id="DataRespiration">呼吸頻率</string>
+    <string id="DataRecoveryTime">恢復時間</string>
+    <string id="DataBatteryDays">電量剩餘天數</string>
+    <string id="DataDualTime">第二時區</string>
+    <string id="DataRestingHr">靜止心率</string>
+    <string id="DataVo2Max">最大攝氧量</string>
+    <string id="DataNone">關閉 / 留白</string>
+</strings>

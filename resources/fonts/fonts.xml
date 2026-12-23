@@ -1,0 +1,6 @@
+<fonts>
+    <font id="TimeOutline" filename="time_outline.fnt" antialias="true"/>
+    <font id="TimeDigits" filename="time_digits.fnt" antialias="true"/>
+    <font id="TimeMask" filename="time_mask.fnt" antialias="true"/>
+    <font id="SecDigits" filename="sec_digits.fnt" antialias="true"/>
+</fonts>

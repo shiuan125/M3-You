@@ -1,0 +1,15 @@
+<resources>
+    <watchface-config>
+        <styles>
+            <style id="0" label="@Strings.Theme0" default="true"/>
+            <style id="1" label="@Strings.Theme1"/>
+            <style id="2" label="@Strings.Theme2"/>
+            <style id="3" label="@Strings.Theme3"/>
+            <style id="4" label="@Strings.Theme4"/>
+            <style id="5" label="@Strings.Theme5"/>
+            <style id="6" label="@Strings.Theme6"/>
+            <style id="7" label="@Strings.Theme7"/>
+            <style id="8" label="@Strings.Theme8"/>
+        </styles>
+    </watchface-config>
+</resources>

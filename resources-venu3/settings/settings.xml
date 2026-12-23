@@ -1,0 +1,120 @@
+<settings>
+    <setting propertyKey="@Properties.SlotTopArc" title="@Strings.SettingSlotTopArc">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.DataBattery</listEntry>
+            <listEntry value="1">@Strings.DataSteps</listEntry>
+            <listEntry value="2">@Strings.DataBodyBattery</listEntry>
+            <listEntry value="3">@Strings.DataStress</listEntry>
+            <listEntry value="4">@Strings.DataIntensityMin</listEntry>
+            <listEntry value="5">@Strings.DataPrecipChance</listEntry>
+            <listEntry value="6">@Strings.DataHumidity</listEntry>
+            <listEntry value="7">@Strings.DataUvIndex</listEntry>
+            <listEntry value="8">@Strings.DataMoveBar</listEntry>
+            <listEntry value="9">@Strings.DataCalories</listEntry>
+            <listEntry value="10">@Strings.DataFloors</listEntry>
+        </settingConfig>
+    </setting>
+
+    <setting propertyKey="@Properties.SlotBottomWave" title="@Strings.SettingSlotBottomWave">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.DataBattery</listEntry>
+            <listEntry value="1">@Strings.DataSteps</listEntry>
+            <listEntry value="2">@Strings.DataBodyBattery</listEntry>
+            <listEntry value="3">@Strings.DataStress</listEntry>
+            <listEntry value="4">@Strings.DataIntensityMin</listEntry>
+            <listEntry value="5">@Strings.DataPrecipChance</listEntry>
+            <listEntry value="6">@Strings.DataHumidity</listEntry>
+            <listEntry value="7">@Strings.DataUvIndex</listEntry>
+            <listEntry value="8">@Strings.DataMoveBar</listEntry>
+            <listEntry value="9">@Strings.DataCalories</listEntry>
+            <listEntry value="10">@Strings.DataFloors</listEntry>
+        </settingConfig>
+    </setting>
+
+    <setting propertyKey="@Properties.SlotChipTop" title="@Strings.SettingSlotChipTop">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.DataBattery</listEntry>
+            <listEntry value="1">@Strings.DataSteps</listEntry>
+            <listEntry value="2">@Strings.DataBodyBattery</listEntry>
+            <listEntry value="3">@Strings.DataStress</listEntry>
+            <listEntry value="4">@Strings.DataIntensityMin</listEntry>
+            <listEntry value="5">@Strings.DataPrecipChance</listEntry>
+            <listEntry value="6">@Strings.DataHumidity</listEntry>
+            <listEntry value="7">@Strings.DataUvIndex</listEntry>
+            <listEntry value="8">@Strings.DataMoveBar</listEntry>
+            <listEntry value="9">@Strings.DataCalories</listEntry>
+            <listEntry value="10">@Strings.DataFloors</listEntry>
+            <listEntry value="11">@Strings.DataHeartRate</listEntry>
+            <listEntry value="12">@Strings.DataWeather</listEntry>
+            <listEntry value="13">@Strings.DataFeelsLike</listEntry>
+            <listEntry value="14">@Strings.DataDistance</listEntry>
+            <listEntry value="15">@Strings.DataNotifications</listEntry>
+            <listEntry value="16">@Strings.DataSunEvent</listEntry>
+            <listEntry value="17">@Strings.DataRespiration</listEntry>
+            <listEntry value="18">@Strings.DataRecoveryTime</listEntry>
+            <listEntry value="19">@Strings.DataBatteryDays</listEntry>
+            <listEntry value="20">@Strings.DataDualTime</listEntry>
+            <listEntry value="21">@Strings.DataRestingHr</listEntry>
+            <listEntry value="22">@Strings.DataVo2Max</listEntry>
+            <listEntry value="23">@Strings.DataNone</listEntry>
+        </settingConfig>
+    </setting>
+
+    <setting propertyKey="@Properties.SlotChipMid" title="@Strings.SettingSlotChipMid">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.DataBattery</listEntry>
+            <listEntry value="1">@Strings.DataSteps</listEntry>
+            <listEntry value="2">@Strings.DataBodyBattery</listEntry>
+            <listEntry value="3">@Strings.DataStress</listEntry>
+            <listEntry value="4">@Strings.DataIntensityMin</listEntry>
+            <listEntry value="5">@Strings.DataPrecipChance</listEntry>
+            <listEntry value="6">@Strings.DataHumidity</listEntry>
+            <listEntry value="7">@Strings.DataUvIndex</listEntry>
+            <listEntry value="8">@Strings.DataMoveBar</listEntry>
+            <listEntry value="9">@Strings.DataCalories</listEntry>
+            <listEntry value="10">@Strings.DataFloors</listEntry>
+            <listEntry value="11">@Strings.DataHeartRate</listEntry>
+            <listEntry value="12">@Strings.DataWeather</listEntry>
+            <listEntry value="13">@Strings.DataFeelsLike</listEntry>
+            <listEntry value="14">@Strings.DataDistance</listEntry>
+            <listEntry value="15">@Strings.DataNotifications</listEntry>
+            <listEntry value="16">@Strings.DataSunEvent</listEntry>
+            <listEntry value="17">@Strings.DataRespiration</listEntry>
+            <listEntry value="18">@Strings.DataRecoveryTime</listEntry>
+            <listEntry value="19">@Strings.DataBatteryDays</listEntry>
+            <listEntry value="20">@Strings.DataDualTime</listEntry>
+            <listEntry value="21">@Strings.DataRestingHr</listEntry>
+            <listEntry value="22">@Strings.DataVo2Max</listEntry>
+            <listEntry value="23">@Strings.DataNone</listEntry>
+        </settingConfig>
+    </setting>
+
+    <setting propertyKey="@Properties.SlotChipBot" title="@Strings.SettingSlotChipBot">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.DataBattery</listEntry>
+            <listEntry value="1">@Strings.DataSteps</listEntry>
+            <listEntry value="2">@Strings.DataBodyBattery</listEntry>
+            <listEntry value="3">@Strings.DataStress</listEntry>
+            <listEntry value="4">@Strings.DataIntensityMin</listEntry>
+            <listEntry value="5">@Strings.DataPrecipChance</listEntry>
+            <listEntry value="6">@Strings.DataHumidity</listEntry>
+            <listEntry value="7">@Strings.DataUvIndex</listEntry>
+            <listEntry value="8">@Strings.DataMoveBar</listEntry>
+            <listEntry value="9">@Strings.DataCalories</listEntry>
+            <listEntry value="10">@Strings.DataFloors</listEntry>
+            <listEntry value="11">@Strings.DataHeartRate</listEntry>
+            <listEntry value="12">@Strings.DataWeather</listEntry>
+            <listEntry value="13">@Strings.DataFeelsLike</listEntry>
+            <listEntry value="14">@Strings.DataDistance</listEntry>
+            <listEntry value="15">@Strings.DataNotifications</listEntry>
+            <listEntry value="16">@Strings.DataSunEvent</listEntry>
+            <listEntry value="17">@Strings.DataRespiration</listEntry>
+            <listEntry value="18">@Strings.DataRecoveryTime</listEntry>
+            <listEntry value="19">@Strings.DataBatteryDays</listEntry>
+            <listEntry value="20">@Strings.DataDualTime</listEntry>
+            <listEntry value="21">@Strings.DataRestingHr</listEntry>
+            <listEntry value="22">@Strings.DataVo2Max</listEntry>
+            <listEntry value="23">@Strings.DataNone</listEntry>
+        </settingConfig>
+    </setting>
+</settings>

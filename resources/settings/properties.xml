@@ -1,0 +1,11 @@
+<properties>
+    <property id="ThemePreset" type="number">0</property>
+    <property id="HolidayEggs" type="boolean">true</property>
+    <property id="SlotTopArc" type="number">0</property>
+    <property id="SlotBottomWave" type="number">1</property>
+    <property id="SlotChipTop" type="number">2</property>
+    <property id="SlotChipMid" type="number">11</property>
+    <property id="SlotChipBot" type="number">12</property>
+    <property id="CalorieGoal" type="number">2000</property>
+    <property id="DualTimeOffset" type="number">0</property>
+</properties>
