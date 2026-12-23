@@ -1,3 +1,6 @@
 project.manifest = manifest.xml
 
+# Device/resolution qualifiers (resources-venu3, resources-fr265, resources-round-416x416,
+# resources-round-454x454) are auto-discovered by Connect IQ default.jungle so builds for
+# installed devices succeed even when other manifest products are not downloaded locally.
 venu3.resourcePath = $(venu3.resourcePath);resources-icon-70

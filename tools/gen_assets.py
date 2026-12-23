@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """
-Generate Material UI 3 (M3 You) Garmin Watch Face assets for vivoactive6 (390x390) & venu3 (454x454):
+Generate Material UI 3 (M3 You) Garmin Watch Face assets for vivoactive6 (390x390), fr265 (416x416) & venu3 (454x454):
 1. Expressive Rounded Clock digits (GoogleSansFlex-Bubble.ttf) as 100% pixel-aligned BMFonts:
    - time_digits.fnt  : Solid plump rounded M3 digits for Active mode
    - time_outline.fnt : Exact Euclidean-SDF hollow thin-stroke digits for AOD mode
+   - time_mask.fnt    : Exact SDF-dilated cutout mask for crisp black layering gap
 2. Seconds digits (Roboto-Bold.ttf, crisp monospaced digits for the bottom-right seconds pill):
-   - sec_digits.fnt   : 17px cap-height (390x390), 20px (454x454)
-3. Launcher icons (54x54 for vivoactive6, 70x70 for venu3)
+   - sec_digits.fnt   : 17px cap-height (390x390), 18px (416x416), 20px (454x454)
+3. Launcher icons (54x54 for vivoactive6, 60x60 for fr265, 70x70 for venu3)
 """
 
 import math
@@ -331,15 +332,24 @@ if __name__ == "__main__":
     generate_clock_dual_fonts(res_390, target_h=106, aod_stroke_px=2.4, dilate_ratio=0.0345, mask_expand_px=4.2)
     generate_sec_font(res_390, "sec_digits", target_h=17)
 
+    # 416x416 (forerunner 265) - exact 416/390 proportional scale (113px height)
+    res_416 = os.path.join(BASE_DIR, "resources-round-416x416", "fonts")
+    generate_clock_dual_fonts(res_416, target_h=113, aod_stroke_px=2.6, dilate_ratio=0.0345, mask_expand_px=4.5)
+    generate_sec_font(res_416, "sec_digits", target_h=18)
+
     # 454x454 (venu 3) - exact 454/390 proportional scale (123px height)
     res_454 = os.path.join(BASE_DIR, "resources-round-454x454", "fonts")
     generate_clock_dual_fonts(res_454, target_h=123, aod_stroke_px=2.8, dilate_ratio=0.0345, mask_expand_px=4.9)
     generate_sec_font(res_454, "sec_digits", target_h=20)
 
-    # Launcher icons (vivoactive6=54px, venu3=70px)
+    # Launcher icons (vivoactive6=54px, fr265=60px, venu3=70px)
     generate_launcher_icon(
         os.path.join(BASE_DIR, "resources", "drawables", "launcher_icon.png"),
         size=54,
+    )
+    generate_launcher_icon(
+        os.path.join(BASE_DIR, "resources-fr265", "drawables", "launcher_icon.png"),
+        size=60,
     )
     generate_launcher_icon(
         os.path.join(BASE_DIR, "resources-icon-70", "drawables", "launcher_icon.png"),

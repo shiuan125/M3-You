@@ -141,7 +141,7 @@ class MaterialUi3View extends WatchUi.WatchFace {
     private var _cachedDateTotalPx as Float = 0.0f;
     private var _cachedDateExtraPx as Float = -1.0f;
 
-    // Layout metrics (computed dynamically for 390x390 vivoactive 6 & 454x454 venu 3)
+    // Layout metrics (computed dynamically for 390x390 vivoactive 6, 416x416 fr265 & 454x454 venu 3)
     private var _w as Number = 390;
     private var _h as Number = 390;
     private var _cx as Float = 195.0f;

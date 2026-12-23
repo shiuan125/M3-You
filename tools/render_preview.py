@@ -1,12 +1,16 @@
 #!/usr/bin/env python3
 """
-1:1 pixel-accurate preview renderer matching MaterialUi3View.mc for vivoactive 6 (390x390).
+1:1 pixel-accurate preview renderer matching MaterialUi3View.mc for
+vivoactive 6 (390x390), Forerunner 265 (416x416), and Venu 3 (454x454).
 Generates under docs/previews/:
   - docs/previews/vivoactive6_active.png  (Active mode 390x390, default Theme 0)
   - docs/previews/vivoactive6_aod.png     (AOD sleep mode 390x390 + OPR burn-in ratio calculation)
   - docs/previews/themes_overview.png     (3x3 showcase grid of all 9 preset palettes with theme ID & names)
+Optional CLI:
+  --fr265-sheet <out_path>  Render Forerunner 265 (416x416) 5-panel verification & AOD OPR sheet
 """
 
+import argparse
 import math
 import os
 import re
@@ -183,7 +187,11 @@ class BMFont:
             x += info["xadvance"]
 
 
-def draw_radial_text(img, text, font, center_deg, radius, color, extra_px=0.0, red_prefix_len=0):
+def draw_radial_text(img, text, font, center_deg, radius, color, extra_px=0.0, red_prefix_len=0, cx=None, cy=None):
+    if cx is None:
+        cx = img.width / 2.0
+    if cy is None:
+        cy = img.height / 2.0
     tmp = Image.new("RGBA", (1, 1), (0, 0, 0, 0))
     td = ImageDraw.Draw(tmp)
     widths = [td.textlength(c, font=font) for c in text]
@@ -208,8 +216,8 @@ def draw_radial_text(img, text, font, center_deg, radius, color, extra_px=0.0, r
         rot_img = ch_img.rotate(rot, resample=Image.Resampling.BICUBIC, expand=True)
 
         rad = math.radians(mid_deg)
-        px = CX + radius * math.cos(rad)
-        py = CY - radius * math.sin(rad)
+        px = cx + radius * math.cos(rad)
+        py = cy - radius * math.sin(rad)
         img.alpha_composite(rot_img, (int(round(px - rot_img.width / 2)), int(round(py - rot_img.height / 2))))
 
 
@@ -247,7 +255,11 @@ def render_watchface(
     slot_chip_top: dict | None = None,
     slot_chip_mid: dict | None = None,
     slot_chip_bot: dict | None = None,
+    size: int = 390,
 ) -> Image.Image:
+    W = size
+    H = size
+    CX, CY, R = W / 2.0, H / 2.0, W / 2.0
     col = get_theme_colors(theme_idx)
     SS = 2
     canvas = Image.new("RGBA", (W * SS, H * SS), (0, 0, 0, 255))
@@ -822,15 +834,21 @@ def render_watchface(
 
     draw_field_icon_ss(bot_kind, start_x_st + icon_w_st / 2.0, float(text_y), W * 0.0285, st_txt_col, (0, 0, 0) if is_aod else col["st_bg"])
 
-    # Downsample 2x vector layer to 1x (390x390)
+    # Downsample 2x vector layer to 1x (size x size)
     img = canvas.resize((W, H), Image.Resampling.LANCZOS)
     d1 = ImageDraw.Draw(img)
 
-    # Load exact BMFonts (Solid Active or Hollow AOD + SDF Cutout Mask)
-    time_outline_font = BMFont(os.path.join(BASE_DIR, "resources", "fonts", "time_outline.fnt"))
-    time_font = time_outline_font if is_aod else BMFont(os.path.join(BASE_DIR, "resources", "fonts", "time_digits.fnt"))
-    mask_font = BMFont(os.path.join(BASE_DIR, "resources", "fonts", "time_mask.fnt"))
-    sec_font  = BMFont(os.path.join(BASE_DIR, "resources", "fonts", "sec_digits.fnt"))
+    # Load exact BMFonts matching target screen resolution (Solid Active or Hollow AOD + SDF Cutout Mask)
+    if size >= 450:
+        fonts_dir = os.path.join(BASE_DIR, "resources-round-454x454", "fonts")
+    elif size >= 410:
+        fonts_dir = os.path.join(BASE_DIR, "resources-round-416x416", "fonts")
+    else:
+        fonts_dir = os.path.join(BASE_DIR, "resources", "fonts")
+    time_outline_font = BMFont(os.path.join(fonts_dir, "time_outline.fnt"))
+    time_font = time_outline_font if is_aod else BMFont(os.path.join(fonts_dir, "time_digits.fnt"))
+    mask_font = BMFont(os.path.join(fonts_dir, "time_mask.fnt"))
+    sec_font  = BMFont(os.path.join(fonts_dir, "sec_digits.fnt"))
 
     col0_x = int(math.floor(W * 0.261 + 0.5))
     col1_x = int(math.floor(W * 0.443 + 0.5))
@@ -866,7 +884,7 @@ def render_watchface(
         sec_cx, sec_cy = int(math.floor(W * 0.505 + 0.5)), int(math.floor(H * 0.712 + 0.5))
         sec_x, sec_y = sec_cx - sec_w // 2, sec_cy - sec_h // 2
         sec_cr = sec_h // 2
-        bdr = 3
+        bdr = 4 if W >= 440 else 3
         d1.rounded_rectangle(
             (sec_x - bdr, sec_y - bdr, sec_x + sec_w + bdr, sec_y + sec_h + bdr),
             radius=sec_cr + bdr,
@@ -923,8 +941,10 @@ def compute_aod_opr(aod_img_no_bezel: Image.Image) -> tuple[float, float]:
       - weighted_opr  : luminance-weighted On-Pixel Ratio (Garmin AMOLED power/burn-in metric)
     """
     arr = np.asarray(aod_img_no_bezel.convert("RGBA"), dtype=np.float32)
-    yy, xx = np.ogrid[:H, :W]
-    inside = ((xx - CX) ** 2 + (yy - CY) ** 2) <= ((R - 2) ** 2)
+    h, w = arr.shape[:2]
+    cx, cy, r = w / 2.0, h / 2.0, min(w, h) / 2.0
+    yy, xx = np.ogrid[:h, :w]
+    inside = ((xx - cx) ** 2 + (yy - cy) ** 2) <= ((r - 2) ** 2)
     rgb = arr[inside, :3]
     lit_pct = float((rgb.max(axis=1) > 12).mean() * 100.0)
     # Weighted RGB duty cycle (average of R, G, B normalized to 0..1)
@@ -1046,38 +1066,188 @@ def render_compare_ref_sheet(out_path: str, ref_dir: str):
     print(f"Saved reference comparison sheet to {out_path} ({sheet_w}x{sheet_h})")
 
 
-if __name__ == "__main__":
-    previews_dir = os.path.join(BASE_DIR, "docs", "previews")
-    os.makedirs(previews_dir, exist_ok=True)
+def render_fr265_verification_sheet(out_path: str) -> dict:
+    """
+    Render a dedicated Forerunner 265 (416x416) 5-panel visual & AOD OPR verification sheet:
+      Row 1 (Active):
+        1) 10:09 Default 5 slots (Theme #0 Lavender Mono)
+        2) 23:58 Wide digits + Floors 8/10 + Hollow-bolt Stress chip (Theme #4 Lavender Mint)
+        3) #8 Frost Blue 10:07 diagonal split pure black groove (Theme #8 Frost Blue)
+      Row 2 (AOD):
+        4) 10:09 AOD mode (Theme #2 Warm Cream Coral) + 416x416 OPR stats
+        5) 23:58 Wide digits + Floors 8/10 + Stress AOD mode (Theme #4 Lavender Mint) + 416x416 OPR stats
+    """
+    sz = 416
+    wide_slots = {
+        "date_str": "SAT, DEC 26",
+        "hour_str": "23",
+        "min_str": "58",
+        "sec_str": "59",
+        "slot_top_arc": {"kind": "battery", "progress": 0.76, "text": "76%"},
+        "slot_chip_top": {"kind": "stress", "text": "28"},
+        "slot_chip_mid": {"kind": "heart_rate", "text": "72"},
+        "slot_chip_bot": {"kind": "clear_night", "text": "18°"},
+        "slot_bottom_wave": {"kind": "floors", "progress": 0.80, "text": "8/10"},
+    }
 
-    # 1. Active preview (Theme 0: Lavender Mono)
-    active_path = os.path.join(previews_dir, "vivoactive6_active.png")
-    active_img = render_watchface(theme_idx=0, is_aod=False, with_bezel=True)
-    active_img.save(active_path, "PNG")
-    print(f"Saved active preview to {active_path}")
+    # Active faces (3)
+    f_default = render_watchface(theme_idx=0, is_aod=False, with_bezel=True, size=sz)
+    f_wide = render_watchface(theme_idx=4, is_aod=False, with_bezel=True, size=sz, **wide_slots)
+    f_frost = render_watchface(
+        theme_idx=8,
+        is_aod=False,
+        with_bezel=True,
+        size=sz,
+        date_str="TUE, DEC 22",
+        hour_str="10",
+        min_str="07",
+        sec_str="36",
+        slot_chip_top={"kind": "body_battery", "text": "92"},
+        slot_chip_mid={"kind": "stress", "text": "24"},
+        slot_chip_bot={"kind": "clear_day", "text": "21°"},
+        slot_bottom_wave={"kind": "steps", "progress": 0.72, "text": "7,240"},
+    )
 
-    # 2. AOD preview (Theme 2 Warm Cream Coral)
-    aod_path = os.path.join(previews_dir, "vivoactive6_aod.png")
-    aod_img_no_bezel = render_watchface(theme_idx=2, is_aod=True, with_bezel=False)
-    lit_pct, w_opr = compute_aod_opr(aod_img_no_bezel)
-    aod_img = render_watchface(theme_idx=2, is_aod=True, with_bezel=True)
-    aod_img.save(aod_path, "PNG")
-    print(f"Saved AOD preview to {aod_path} (lit_pixels={lit_pct:.2f}%, weighted_OPR={w_opr:.2f}%)")
+    # AOD faces (2) + OPR measurements
+    aod_1009_nb = render_watchface(theme_idx=2, is_aod=True, with_bezel=False, size=sz)
+    lit_1009, opr_1009 = compute_aod_opr(aod_1009_nb)
+    f_aod_1009 = render_watchface(theme_idx=2, is_aod=True, with_bezel=True, size=sz)
 
-    # Also verify OPR across all 9 themes
-    max_lit, max_opr = 0.0, 0.0
+    aod_2358_nb = render_watchface(theme_idx=4, is_aod=True, with_bezel=False, size=sz, **wide_slots)
+    lit_2358, opr_2358 = compute_aod_opr(aod_2358_nb)
+    f_aod_2358 = render_watchface(theme_idx=4, is_aod=True, with_bezel=True, size=sz, **wide_slots)
+
+    # Sweep all 9 themes at 416x416 for both 10:09 and 23:58
+    max_lit_1009, max_opr_1009 = 0.0, 0.0
+    max_lit_2358, max_opr_2358 = 0.0, 0.0
     for i in range(len(THEME_PALETTES_HEX)):
-        lp, op = compute_aod_opr(render_watchface(theme_idx=i, is_aod=True, with_bezel=False))
-        max_lit = max(max_lit, lp)
-        max_opr = max(max_opr, op)
-    print(f"All {len(THEME_PALETTES_HEX)} themes AOD max lit_pixels={max_lit:.2f}%, max weighted_OPR={max_opr:.2f}%")
+        lp1, op1 = compute_aod_opr(render_watchface(theme_idx=i, is_aod=True, with_bezel=False, size=sz))
+        max_lit_1009, max_opr_1009 = max(max_lit_1009, lp1), max(max_opr_1009, op1)
+        lp2, op2 = compute_aod_opr(render_watchface(theme_idx=i, is_aod=True, with_bezel=False, size=sz, **wide_slots))
+        max_lit_2358, max_opr_2358 = max(max_lit_2358, lp2), max(max_opr_2358, op2)
 
-    # 3. All 9 themes 3x3 overview grid
-    grid_path = os.path.join(previews_dir, "themes_overview.png")
-    render_all_8_themes_grid(grid_path)
+    pad_x, pad_y = 36, 32
+    label_h = 62
+    header_h = 84
+    footer_h = 54
+    cell_w = sz
+    cell_h = sz + label_h
 
-    # 4. Optional 1:1 Reference Comparison Sheet (only when M3_YOU_REF_DIR is set & exists)
-    env_ref_dir = os.environ.get("M3_YOU_REF_DIR", "").strip()
-    if env_ref_dir and os.path.isdir(env_ref_dir):
-        cmp_path = os.path.join(previews_dir, "compare_ref.png")
-        render_compare_ref_sheet(cmp_path, env_ref_dir)
+    sheet_w = pad_x * 4 + cell_w * 3
+    sheet_h = header_h + pad_y * 3 + cell_h * 2 + footer_h
+    sheet = Image.new("RGBA", (sheet_w, sheet_h), (18, 19, 24, 255))
+    sd = ImageDraw.Draw(sheet)
+
+    zh_font_path = r"C:\Windows\Fonts\msjhbd.ttc"
+    if not os.path.exists(zh_font_path):
+        zh_font_path = r"C:\Windows\Fonts\segoeuib.ttf"
+    f_title = ImageFont.truetype(zh_font_path, 30)
+    f_sub   = ImageFont.truetype(zh_font_path, 20)
+    f_meta  = ImageFont.truetype(zh_font_path, 17)
+
+    sd.text(
+        (sheet_w // 2, header_h // 2 - 8),
+        "M3 You — Garmin Forerunner 265 (fr265 · 416×416) 視覺與 AOD 防烙印驗證",
+        font=f_title,
+        fill=(240, 242, 250, 255),
+        anchor="mm",
+    )
+    sd.text(
+        (sheet_w // 2, header_h // 2 + 24),
+        "專屬 BMFont (time=113px / stroke=2.6px / mask=4.5px / sec=18px) · 氣壓計爬樓層支援",
+        font=f_meta,
+        fill=(168, 176, 198, 255),
+        anchor="mm",
+    )
+
+    row1 = [
+        (f_default, "#0 薰衣草紫 · 10:09 預設 5 槽位", "Active · 電量 / 身體能量 / 心率 / 晴天 / 步數"),
+        (f_wide,    "#4 薰衣草薄荷 · 23:58 寬字元驗證", "Active · 氣壓計爬樓層 8/10 + 頭內鏤空閃電壓力 28"),
+        (f_frost,   "#8 冰霧藍 · 10:07 對角純黑溝",     "Active · 對角雙色重疊黑溝 + 壓力晶片 24"),
+    ]
+    y1 = header_h + pad_y
+    for idx, (face, t1, t2) in enumerate(row1):
+        x0 = pad_x + idx * (cell_w + pad_x)
+        sheet.alpha_composite(face, (x0, y1))
+        sd.text((x0 + cell_w // 2, y1 + sz + 20), t1, font=f_sub, fill=(230, 234, 246, 255), anchor="mm")
+        sd.text((x0 + cell_w // 2, y1 + sz + 45), t2, font=f_meta, fill=(168, 176, 198, 255), anchor="mm")
+
+    row2 = [
+        (f_aod_1009, "AOD · #2 暖奶油珊瑚橘 10:09 預設", f"亮點像素 {lit_1009:.2f}% · 加權 OPR {opr_1009:.2f}% (<10%)"),
+        (f_aod_2358, "AOD · #4 薰衣草薄荷 23:58 寬字元＋爬樓層", f"亮點像素 {lit_2358:.2f}% · 加權 OPR {opr_2358:.2f}% (<10%)"),
+    ]
+    y2 = y1 + cell_h + pad_y
+    row2_total_w = cell_w * 2 + pad_x * 2
+    row2_start_x = (sheet_w - row2_total_w) // 2
+    for idx, (face, t1, t2) in enumerate(row2):
+        x0 = row2_start_x + idx * (cell_w + pad_x * 2)
+        sheet.alpha_composite(face, (x0, y2))
+        sd.text((x0 + cell_w // 2, y2 + sz + 20), t1, font=f_sub, fill=(230, 234, 246, 255), anchor="mm")
+        sd.text((x0 + cell_w // 2, y2 + sz + 45), t2, font=f_meta, fill=(142, 226, 176, 255), anchor="mm")
+
+    footer_txt = (
+        f"全 9 套主題 416×416 AOD 壓力測試 — "
+        f"10:09 最大亮點 {max_lit_1009:.2f}% / 最大 OPR {max_opr_1009:.2f}%  |  "
+        f"23:58 最大亮點 {max_lit_2358:.2f}% / 最大 OPR {max_opr_2358:.2f}%（皆遠低於 10% 上限）"
+    )
+    sd.text((sheet_w // 2, sheet_h - footer_h // 2), footer_txt, font=f_meta, fill=(198, 206, 224, 255), anchor="mm")
+
+    os.makedirs(os.path.dirname(os.path.abspath(out_path)), exist_ok=True)
+    sheet.convert("RGB").save(out_path, "PNG")
+    print(f"Saved FR265 (416x416) verification sheet to {out_path} ({sheet_w}x{sheet_h})")
+    print(f"  FR265 AOD 10:09 (Theme #2): lit_pixels={lit_1009:.2f}%, weighted_OPR={opr_1009:.2f}%")
+    print(f"  FR265 AOD 23:58 (Theme #4): lit_pixels={lit_2358:.2f}%, weighted_OPR={opr_2358:.2f}%")
+    print(f"  FR265 All 9 themes max (10:09): lit_pixels={max_lit_1009:.2f}%, weighted_OPR={max_opr_1009:.2f}%")
+    print(f"  FR265 All 9 themes max (23:58): lit_pixels={max_lit_2358:.2f}%, weighted_OPR={max_opr_2358:.2f}%")
+    return {
+        "lit_1009": lit_1009, "opr_1009": opr_1009,
+        "lit_2358": lit_2358, "opr_2358": opr_2358,
+        "max_lit_1009": max_lit_1009, "max_opr_1009": max_opr_1009,
+        "max_lit_2358": max_lit_2358, "max_opr_2358": max_opr_2358,
+    }
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="M3 You Watch Face Preview Renderer")
+    parser.add_argument("--fr265-sheet", type=str, default="", help="Output path for FR265 (416x416) verification sheet")
+    parser.add_argument("--fr265-only", action="store_true", help="Only render the FR265 verification sheet")
+    args = parser.parse_args()
+
+    if args.fr265_sheet:
+        render_fr265_verification_sheet(args.fr265_sheet)
+
+    if not args.fr265_only:
+        previews_dir = os.path.join(BASE_DIR, "docs", "previews")
+        os.makedirs(previews_dir, exist_ok=True)
+
+        # 1. Active preview (Theme 0: Lavender Mono)
+        active_path = os.path.join(previews_dir, "vivoactive6_active.png")
+        active_img = render_watchface(theme_idx=0, is_aod=False, with_bezel=True)
+        active_img.save(active_path, "PNG")
+        print(f"Saved active preview to {active_path}")
+
+        # 2. AOD preview (Theme 2 Warm Cream Coral)
+        aod_path = os.path.join(previews_dir, "vivoactive6_aod.png")
+        aod_img_no_bezel = render_watchface(theme_idx=2, is_aod=True, with_bezel=False)
+        lit_pct, w_opr = compute_aod_opr(aod_img_no_bezel)
+        aod_img = render_watchface(theme_idx=2, is_aod=True, with_bezel=True)
+        aod_img.save(aod_path, "PNG")
+        print(f"Saved AOD preview to {aod_path} (lit_pixels={lit_pct:.2f}%, weighted_OPR={w_opr:.2f}%)")
+
+        # Also verify OPR across all 9 themes
+        max_lit, max_opr = 0.0, 0.0
+        for i in range(len(THEME_PALETTES_HEX)):
+            lp, op = compute_aod_opr(render_watchface(theme_idx=i, is_aod=True, with_bezel=False))
+            max_lit = max(max_lit, lp)
+            max_opr = max(max_opr, op)
+        print(f"All {len(THEME_PALETTES_HEX)} themes AOD max lit_pixels={max_lit:.2f}%, max weighted_OPR={max_opr:.2f}%")
+
+        # 3. All 9 themes 3x3 overview grid
+        grid_path = os.path.join(previews_dir, "themes_overview.png")
+        render_all_8_themes_grid(grid_path)
+
+        # 4. Optional 1:1 Reference Comparison Sheet (only when M3_YOU_REF_DIR is set & exists)
+        env_ref_dir = os.environ.get("M3_YOU_REF_DIR", "").strip()
+        if env_ref_dir and os.path.isdir(env_ref_dir):
+            cmp_path = os.path.join(previews_dir, "compare_ref.png")
+            render_compare_ref_sheet(cmp_path, env_ref_dir)

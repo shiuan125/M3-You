@@ -27,7 +27,7 @@ module DataFields {
     const DATA_UV_INDEX      = 7;
     const DATA_MOVE_BAR      = 8;
     const DATA_CALORIES      = 9;
-    const DATA_FLOORS        = 10; // Venu 3 only (barometer required)
+    const DATA_FLOORS        = 10; // Barometer devices only (e.g. Venu 3, Forerunner 265)
 
     // Group B (11..23): Single-value fields (Right 3 Chips only)
     const DATA_HEART_RATE    = 11;

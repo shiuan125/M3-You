@@ -11,10 +11,10 @@
 - **9 套 Material 3 主題配色（`#0`–`#8`）**：包含經典薰衣草紫、薄荷青檸綠、暖奶油珊瑚橘、櫻花粉丁香紫、薰衣草薄荷、矢車菊藍珊瑚橘、奶油黃薄荷綠、萊姆黃綠長春花紫，以及對角雙色 **#8 冰霧藍（Frost Blue）**；全部 9 套主題於亮屏皆採一致的俐落黑溝層疊效果（嚴格維持 `時十位 → 時個位 → 分十位 → 分個位 → 秒數膠囊` 圖層順序）。
 - **5 個可替換資料欄位槽位（雙端即時同步）**：
   - 支援 **手機 Connect IQ App** 與 **手錶原生 `Menu2` 設定選單** 單一資料源同步，並妥善協調手錶 `WatchFaceConfig` 樣式切換，不再互相覆蓋。
-  - **分機型硬體自動適配**：`Venu 3` 專屬納入氣壓計 **爬樓層數** 選項；`vivoactive 6` 則於手機與手錶端選單皆自動隱藏不支援的爬樓層欄位。
+  - **分機型硬體自動適配**：具備氣壓計的 `Venu 3` 與 `Forerunner 265` 納入 **爬樓層數** 選項；`vivoactive 6` 則於手機與手錶端選單皆自動隱藏不支援的爬樓層欄位。
 - **100% 純 `Dc` 向量圖示系統**：
   - 客製 Garmin 官方風格 **身體能量**（舉手小人＋4 段漸粗外弧）、**壓力**（置中圓頭內鏤空閃電＋對稱圓肩，依各槽位底色精準鏤空）、實心圓心 8 射線太陽與 **11 種日夜單色幾何天氣圖示**（依日出／日落自動切換彎月）。
-  - 零點陣圖示資源，390×390 與 454×454 雙解析度完全等比縮放。
+  - 零點陣圖示資源，390×390、416×416 與 454×454 三解析度完全等比縮放。
 - **8 種節日限定彩蛋**：依公曆／農曆自動於小時數字右上角呈現應景小圖飾（聖誕節、元旦、萬聖節、復活節、農曆春節、端午節、中秋節、雙十節），可於設定自由開關，AOD 模式自動隱藏。
 - **AMOLED 防烙印空心細線 AOD**：純黑背景、SDF 細線空心時間字型、全空心線稿指標與每分鐘 ±2px 防烙印平移，實測全 9 套主題亮點像素比例皆低於 **7.7%**（遠低於 10% AMOLED 安全門檻）。
 
@@ -60,7 +60,7 @@
 - **`SlotTopArc`**（右上弧形進度條，預設：電量）
 - **`SlotBottomWave`**（底部弧形波紋進度條，預設：步數）
 
-可選資料：電量、步數、身體能量、壓力、每週熱血時間、降雨機率、相對濕度、紫外線指數（UV）、久坐提示條、今日卡路里（可自訂 `CalorieGoal`），以及 **爬樓層數（僅 Venu 3 顯示）**。
+可選資料：電量、步數、身體能量、壓力、每週熱血時間、降雨機率、相對濕度、紫外線指數（UV）、久坐提示條、今日卡路里（可自訂 `CalorieGoal`），以及 **爬樓層數（僅 Venu 3 與 Forerunner 265 顯示）**。
 
 ### B 類：3 個右側晶片槽位（支援全部 A 類＋以下單值指標）
 - **`SlotChipTop`**（右上 8 瓣餅乾晶片，預設：身體能量）
@@ -75,6 +75,7 @@
 
 - **目標裝置**：
   - `vivoactive6`（390×390 AMOLED）
+  - `fr265`（Forerunner 265，416×416 AMOLED）
   - `venu3`（454×454 AMOLED）
 - **最低 API 等級**：Connect IQ `minApiLevel="5.1.0"`（已於 Connect IQ SDK `9.3.1` 通過 `-l 3 -w` 嚴格型別編譯）
 - **使用權限**：`SensorHistory`、`ComplicationSubscriber`、`UserProfile`
@@ -105,7 +106,9 @@ M3 You/
 │   ├── fonts/                   # 390×390 BMFont（time_digits / time_outline / time_mask / sec_digits）
 │   ├── settings/                # 共用 properties.xml 與 vivoactive 6 設定選單
 │   └── strings/                 # 英文語系字串
-├── resources-round-454x454/     # 454×454 圓形螢幕高解析 BMFont 資源
+├── resources-round-416x416/     # 416×416 圓形螢幕專屬 BMFont 資源（Forerunner 265）
+├── resources-round-454x454/     # 454×454 圓形螢幕高解析 BMFont 資源（Venu 3）
+├── resources-fr265/             # Forerunner 265 專屬設定（爬樓層、氣壓計旗標、60×60 啟動圖示）
 ├── resources-venu3/             # Venu 3 專屬設定（含爬樓層與氣壓計旗標）
 ├── resources-icon-70/           # Venu 3 70×70 啟動圖示覆蓋（由 monkey.jungle 掛載）
 ├── resources-zht/               # 繁體中文語系字串
@@ -124,16 +127,19 @@ M3 You/
 
 > **安全提醒**：切勿將 Garmin 開發者簽章私鑰（`developer_key` / `.der`）提交至 Git 儲存庫，`.gitignore` 已預設排除所有金鑰與 `bin/` 編譯產物。
 
-先確認已安裝 Garmin Connect IQ SDK（含 `monkeyc`）與對應裝置檔（`vivoactive6`、`venu3`），於專案根目錄執行：
+先確認已安裝 Garmin Connect IQ SDK（含 `monkeyc`）與對應裝置檔（`vivoactive6`、`fr265`、`venu3`），於專案根目錄執行：
 
 ```powershell
 # 1. 編譯 vivoactive 6（啟用最高嚴格型別檢查 -l 3 與完整警告 -w）
 monkeyc -f monkey.jungle -d vivoactive6 -y "/path/to/developer_key" -o "bin/M3_You_vivoactive6.prg" -l 3 -w
 
-# 2. 編譯 Venu 3
+# 2. 編譯 Forerunner 265
+monkeyc -f monkey.jungle -d fr265 -y "/path/to/developer_key" -o "bin/M3_You_fr265.prg" -l 3 -w
+
+# 3. 編譯 Venu 3
 monkeyc -f monkey.jungle -d venu3 -y "/path/to/developer_key" -o "bin/M3_You_venu3.prg" -l 3 -w
 
-# 3. 打包 Connect IQ Store 上架包 (.iq)
+# 4. 打包 Connect IQ Store 3 機型上架包 (.iq)
 monkeyc -e -f monkey.jungle -y "/path/to/developer_key" -o "bin/M3_You.iq" -l 3 -w -r
 ```
 
@@ -144,7 +150,7 @@ monkeyc -e -f monkey.jungle -y "/path/to/developer_key" -o "bin/M3_You.iq" -l 3 
 需要 Python 3 搭配 `Pillow` 與 `numpy`：
 
 ```powershell
-# 重新生成 390x390 / 454x454 BMFont 與啟動圖示
+# 重新生成 390x390 / 416x416 / 454x454 BMFont 與啟動圖示
 python tools/gen_assets.py
 
 # 重新產出 docs/previews/ 預覽圖並檢測全 9 套主題 AOD 亮點比例與 OPR
