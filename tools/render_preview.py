@@ -5,7 +5,7 @@ vivoactive 6 (390x390), Forerunner 265 (416x416), and Venu 3 (454x454).
 Generates under docs/previews/:
   - docs/previews/vivoactive6_active.png  (Active mode 390x390, default Theme 0)
   - docs/previews/vivoactive6_aod.png     (AOD sleep mode 390x390 + OPR burn-in ratio calculation)
-  - docs/previews/themes_overview.png     (3x3 showcase grid of all 9 preset palettes with theme ID & names)
+  - docs/previews/themes_overview.png     (4x3 showcase grid of all 12 preset palettes with theme ID & names)
 Optional CLI:
   --fr265-sheet <out_path>  Render Forerunner 265 (416x416) 5-panel verification & AOD OPR sheet
 """
@@ -32,7 +32,7 @@ def mix(c1, c2, t: float):
     return tuple(int(round(a + (b - a) * t)) for a, b in zip(c1, c2))
 
 
-# 9 Fixed Preset Palettes (100% identical to MaterialUi3View.mc THEME_PALETTES)
+# 12 Fixed Preset Palettes (100% identical to MaterialUi3View.mc THEME_PALETTES)
 THEME_NAMES = [
     ("0", "Lavender Mono",     "薰衣草紫"),
     ("1", "Mint Lime",         "薄荷青檸綠"),
@@ -1283,7 +1283,7 @@ if __name__ == "__main__":
         aod_img.save(aod_path, "PNG")
         print(f"Saved AOD preview to {aod_path} (lit_pixels={lit_pct:.2f}%, weighted_OPR={w_opr:.2f}%)")
 
-        # Also verify OPR across all 9 themes
+        # Also verify OPR across all 12 themes
         max_lit, max_opr = 0.0, 0.0
         for i in range(len(THEME_PALETTES_HEX)):
             lp, op = compute_aod_opr(render_watchface(theme_idx=i, is_aod=True, with_bezel=False))
@@ -1291,7 +1291,7 @@ if __name__ == "__main__":
             max_opr = max(max_opr, op)
         print(f"All {len(THEME_PALETTES_HEX)} themes AOD max lit_pixels={max_lit:.2f}%, max weighted_OPR={max_opr:.2f}%")
 
-        # 3. All 9 themes 3x3 overview grid
+        # 3. All 12 themes 4x3 overview grid
         grid_path = os.path.join(previews_dir, "themes_overview.png")
         render_all_8_themes_grid(grid_path)
 

@@ -22,15 +22,7 @@
 
 ### 12 套主題配色總覽（vivoactive 6 · 390×390）
 
-![10 Themes Overview](docs/previews/themes_overview.png)
-
-### 新主題 #9 焦糖蜜桃（Caramel Peach · 亮屏 09:21 / 44 vs AOD）
-
-![Theme 9 Caramel Peach](docs/previews/theme9_caramel_peach.png)
-
-### 外圈貼邊與統一字級調整對比（vivoactive 6 · 390×390）
-
-![Full-Bleed Outer Rim Comparison](docs/previews/compare_fullbleed.png)
+![12 Themes Overview](docs/previews/themes_overview.png)
 
 ### 自訂資料欄位與專屬 AOD 實機畫面（Venu 3 · 454×454）
 
