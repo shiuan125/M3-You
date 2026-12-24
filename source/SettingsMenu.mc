@@ -22,6 +22,8 @@ module SettingsMenu {
         if (idx == 7) { return loadStr(Rez.Strings.Theme7); }
         if (idx == 8) { return loadStr(Rez.Strings.Theme8); }
         if (idx == 9) { return loadStr(Rez.Strings.Theme9); }
+        if (idx == 10) { return loadStr(Rez.Strings.Theme10); }
+        if (idx == 11) { return loadStr(Rez.Strings.Theme11); }
         return loadStr(Rez.Strings.Theme0);
     }
 
@@ -137,7 +139,7 @@ module SettingsMenu {
         var activeMark = loadStr(Rez.Strings.On);
 
         if (kind == :theme) {
-            for (var t = 0; t < 10; t++) {
+            for (var t = 0; t < 12; t++) {
                 var mark = (t == currentVal) ? activeMark : null;
                 sub.addItem(new WatchUi.MenuItem(getThemeLabel(t), mark, t, null));
                 if (t == currentVal) { focusIdx = itemIdx; }

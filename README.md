@@ -2,14 +2,14 @@
 
 ![M3 You Hero Banner](store_assets/hero_1440x720.png)
 
-一款專為 Garmin AMOLED 圓形錶款打造的 **Material 3 Expressive** 風格錶面，結合 Google Sans Flex 圓潤氣泡雙層重疊時間、柔霧高對比幾何晶片、**10 套精心調校主題配色**、**5 個可自由替換的資料欄位槽位**、**8 種節日彩蛋**，以及專為 AMOLED 防烙印設計的 **空心細線 AOD 模式**。
+一款專為 Garmin AMOLED 圓形錶款打造的 **Material 3 Expressive** 風格錶面，結合 Google Sans Flex 圓潤氣泡雙層重疊時間、柔霧高對比幾何晶片、**12 套精心調校主題配色**、**5 個可自由替換的資料欄位槽位**、**8 種節日彩蛋**，以及專為 AMOLED 防烙印設計的 **空心細線 AOD 模式**。
 
 ---
 
 ## 核心特色
 
-- **10 套 Material 3 主題配色（`#0`–`#9`）**：
-  - 包含經典薰衣草紫、薄荷青檸綠、暖奶油珊瑚橘、櫻花粉丁香紫、薰衣草薄荷、矢車菊藍珊瑚橘、奶油黃薄荷綠、萊姆黃綠長春花紫、冰霧藍、焦糖蜜桃。
+- **12 套 Material 3 主題配色（`#0`–`#11`）**：
+  - 包含經典薰衣草紫、薄荷青檸綠、暖奶油珊瑚橘、櫻花粉丁香紫、薰衣草薄荷、矢車菊藍珊瑚橘、奶油黃薄荷綠、萊姆黃綠長春花紫、冰霧藍、焦糖蜜桃、冷石墨灰、暖卵石灰。
 - **5 個可替換資料欄位槽位（雙端即時同步）**：
   - 支援 **手機 Connect IQ App** 與 **手錶原生 `Menu2` 設定選單** 單一資料源同步，並妥善協調手錶 `WatchFaceConfig` 樣式切換，不再互相覆蓋。
   - **分機型硬體自動適配**：具備氣壓計的 `Venu 3` 與 `Forerunner 265` 納入 **爬樓層數** 選項；`vivoactive 6` 則於手機與手錶端選單皆自動隱藏不支援的爬樓層欄位。
@@ -20,7 +20,7 @@
 
 ## 視覺預覽
 
-### 10 套主題配色總覽（vivoactive 6 · 390×390）
+### 12 套主題配色總覽（vivoactive 6 · 390×390）
 
 ![10 Themes Overview](docs/previews/themes_overview.png)
 
@@ -44,7 +44,7 @@
 
 ---
 
-## 10 套固定主題清單（`ThemePreset` 0–9）
+## 12 套固定主題清單（`ThemePreset` 0–11）
 
 | ID | 英文名稱 | 正體中文名稱 | 視覺風格 |
 | :-: | --- | --- | --- |
@@ -58,6 +58,8 @@
 | `7` | Lime Periwinkle | 萊姆黃綠長春花紫 | 萊姆黃綠＋長春花藍紫 |
 | `8` | Frost Blue | 冰霧藍 | 對角冰藍／霧海藍交錯＋純黑溝重疊 |
 | `9` | Caramel Peach | 焦糖蜜桃 | 對角暖陶土蜜桃／焦糖棕＋純黑溝重疊、烤焦糖深咖心率晶片、燕麥拿鐵天氣膠囊與深焙咖啡步數底 |
+| `10` | Cool Graphite | 冷石墨灰 | 上下雙色冷藍灰／銀灰小時與分鐘＋純黑溝重疊 |
+| `11` | Warm Stone | 暖卵石灰 | 上下雙色暖灰褐／卵石色小時與分鐘＋純黑溝重疊 |
 
 ---
 
@@ -93,20 +95,20 @@
 
 ```text
 M3-You/
-├── manifest.xml                 # Connect IQ App 清單（v1.0.8）、目標機型、權限與語系設定
+├── manifest.xml                 # Connect IQ App 清單（v1.0.9）、目標機型、權限與語系設定
 ├── monkey.jungle                # 編譯與裝置資源覆蓋設定
 ├── README.md                    # 專案說明文件
 ├── .gitignore                   # 排除編譯產物、開發者金鑰與暫存檔
 ├── source/                      # Monkey C 核心程式碼
 │   ├── MaterialUi3App.mc        # AppBase 入口、Complications 生命週期與 Menu2 設定掛載
-│   ├── MaterialUi3View.mc       # 主錶面與 AOD 繪製、10 套主題與三解析度版面配置
+│   ├── MaterialUi3View.mc       # 主錶面與 AOD 繪製、12 套主題與三解析度版面配置
 │   ├── DataFields.mc            # 5 槽位資料查詢、單位格式化、Complications 動態訂閱與防呆
 │   ├── FieldIcons.mc            # 純 Dc 向量圖示繪製（Body Battery、Stress、11 種天氣等）
 │   ├── HolidayEggs.mc           # 8 種公曆／農曆節日彩蛋計算與繪製
-│   ├── SettingsMenu.mc          # 手錶端 WatchUi.Menu2 互動設定介面（含 10 套主題選單）
+│   ├── SettingsMenu.mc          # 手錶端 WatchUi.Menu2 互動設定介面（含 12 套主題選單）
 │   └── ColorUtils.mc            # 色彩混合與 AOD 降暗工具
 ├── resources/                   # 預設共用資源（vivoactive 6 基準）
-│   ├── configs/watchface.xml    # 原生手錶編輯器樣式清單（Theme0–Theme9）
+│   ├── configs/watchface.xml    # 原生手錶編輯器樣式清單（Theme0–Theme11）
 │   ├── data/device.xml          # 裝置硬體能力旗標（預設無氣壓計）
 │   ├── drawables/               # 啟動圖示（54×54）
 │   ├── fonts/                   # 390×390 BMFont（time_digits / time_outline / time_mask / sec_digits）
@@ -122,7 +124,7 @@ M3-You/
 ├── docs/previews/               # 開發預覽圖、改前後對比、#9 焦糖蜜桃展示與主題／天氣圖示總覽
 └── tools/                       # Python 字型生成、本機模擬預覽與上架圖產生腳本
     ├── gen_assets.py            # 生成 BMFont（Active / AOD / SDF Mask）與啟動圖示
-    ├── render_preview.py        # 390×390 / 416×416 / 454×454 1:1 預覽圖與全 10 套主題 AOD OPR 檢測
+    ├── render_preview.py        # 390×390 / 416×416 / 454×454 1:1 預覽圖與全 12 套主題 AOD OPR 檢測
     ├── gen_store_assets.py      # 產出全套 Connect IQ Store 上架圖片
     └── fonts/                   # 字型生成用來源 TTF
 ```

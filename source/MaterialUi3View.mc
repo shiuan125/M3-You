@@ -12,14 +12,14 @@ import Toybox.WatchUi;
 
 class MaterialUi3View extends WatchUi.WatchFace {
     // -------------------------------------------------------------------------
-    // Fixed 9 Material 3 Expressive Preset Palettes
+    // Fixed 12 Material 3 Expressive Preset Palettes
     // Layout per palette (18 entries):
     // [0] dateColor, [1] battArcColor, [2] battTrackColor, [3] battTextColor,
     // [4] hourColor, [5] minColor, [6] secPillBg, [7] secPillText,
     // [8] chip1Bg, [9] chip1Fg, [10] chip2Bg, [11] chip2Fg, [12] chip3Bg, [13] chip3Fg,
     // [14] stepCapsuleBg, [15] stepTextColor, [16] stepWaveActive, [17] stepWaveTrack
     // -------------------------------------------------------------------------
-    private const THEME_COUNT = 10;
+    private const THEME_COUNT = 12;
     private const THEME_FROST_BLUE = 8;
     private const THEME_CARAMEL_PEACH = 9;
     private const STORAGE_LAST_WFC_STYLE = "LastWfcStyleId";
@@ -94,6 +94,20 @@ class MaterialUi3View extends WatchUi.WatchFace {
             0xD99682, 0xAD673C, 0x2A1C15, 0xF5E6D8,
             0xE4AE9B, 0x3B1D12, 0xC88055, 0x2D160C, 0xEED8C5, 0x3E2215,
             0x2B1D16, 0xF5E6D8, 0xD99682, 0x5E463B
+        ],
+        // 10: Cool Graphite (stacked hour/minute two-tone cool blue-gray, same layout as themes 0-7)
+        [
+            0xD5DCE4, 0xA7B4C2, 0x2A2F36, 0xC9D2DB,
+            0xC5CED8, 0x8B9AAB, 0xE8EDF2, 0x2A3138,
+            0xB4C0CC, 0x1C2630, 0x97A6B6, 0x15202A, 0xD0D7DE, 0x24303A,
+            0x1C2228, 0xD8DEE6, 0xC2CCD6, 0x4A5560
+        ],
+        // 11: Warm Stone (stacked hour/minute two-tone warm taupe, same layout as themes 0-7)
+        [
+            0xE4DCD4, 0xC4B6A8, 0x322C28, 0xDDD4CB,
+            0xD2C6BA, 0xA89080, 0xF0EAE4, 0x3A322C,
+            0xC9BDB2, 0x3A2E26, 0xB5A698, 0x2E241C, 0xE0D6CC, 0x3C322A,
+            0x2A2420, 0xE6DDD4, 0xCDBFB2, 0x5C524A
         ]
     ];
 

@@ -11,6 +11,8 @@
             <style id="7" label="@Strings.Theme7"/>
             <style id="8" label="@Strings.Theme8"/>
             <style id="9" label="@Strings.Theme9"/>
+            <style id="10" label="@Strings.Theme10"/>
+            <style id="11" label="@Strings.Theme11"/>
         </styles>
     </watchface-config>
 </resources>
