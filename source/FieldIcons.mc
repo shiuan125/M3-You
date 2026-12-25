@@ -33,8 +33,19 @@ module FieldIcons {
     const STRESS_AOD_BOLT_U as Array<Float> = [  0.14f, -0.28f,  0.26f, -0.14f ];
     const STRESS_AOD_BOLT_V as Array<Float> = [ -0.62f,  0.02f,  0.02f,  0.62f ];
 
-    // Cached smooth heart outline contour for AOD (normalized)
-    var _heartOutlineNorm as Array<[Float, Float]> or Null = null;
+    // Static symmetric classic heart contour (32 vertices traced from reference, W/H=1.097, sharp cleft & tip)
+    const HEART_U as Array<Float> = [
+         0.000f,  0.122f,  0.275f,  0.453f,  0.634f,  0.791f,  0.902f,  0.956f,
+         0.948f,  0.910f,  0.827f,  0.707f,  0.568f,  0.426f,  0.282f,  0.141f,
+         0.000f, -0.141f, -0.282f, -0.426f, -0.568f, -0.707f, -0.827f, -0.910f,
+        -0.948f, -0.956f, -0.902f, -0.791f, -0.634f, -0.453f, -0.275f, -0.122f
+    ];
+    const HEART_V as Array<Float> = [
+        -0.595f, -0.736f, -0.833f, -0.872f, -0.841f, -0.753f, -0.605f, -0.434f,
+        -0.243f, -0.065f,  0.094f,  0.238f,  0.369f,  0.495f,  0.616f,  0.742f,
+         0.872f,  0.742f,  0.616f,  0.495f,  0.369f,  0.238f,  0.094f, -0.065f,
+        -0.243f, -0.434f, -0.605f, -0.753f, -0.841f, -0.872f, -0.833f, -0.736f
+    ];
 
     // -------------------------------------------------------------------------
     // Top-Right Arc Icon Dispatcher
@@ -151,9 +162,9 @@ module FieldIcons {
         var nx = Math.cos(rad);
         var ny = -Math.sin(rad);
 
-        var halfL = screenW * 0.0220f;
-        var halfH = screenW * 0.0128f;
-        var cRad  = screenW * 0.0042f;
+        var halfL = screenW * 0.0242f;
+        var halfH = screenW * 0.0142f;
+        var cRad  = screenW * 0.0046f;
 
         var p0 = [ (bx - tx * (halfL - cRad) - nx * halfH).toNumber(), (by - ty * (halfL - cRad) - ny * halfH).toNumber() ];
         var p1 = [ (bx + tx * (halfL - cRad) - nx * halfH).toNumber(), (by + ty * (halfL - cRad) - ny * halfH).toNumber() ];
@@ -175,8 +186,8 @@ module FieldIcons {
         dc.drawLine(p6[0], p6[1], p7[0], p7[1]);
         dc.drawLine(p7[0], p7[1], p0[0], p0[1]);
 
-        var nubStart = halfL + screenW * 0.0018f;
-        var nubEnd   = halfL + screenW * 0.0064f;
+        var nubStart = halfL + screenW * 0.0020f;
+        var nubEnd   = halfL + screenW * 0.0070f;
         var nubH     = halfH * 0.45f;
         var n0 = [ (bx + tx * nubStart - nx * nubH).toNumber(), (by + ty * nubStart - ny * nubH).toNumber() ];
         var n1 = [ (bx + tx * nubEnd   - nx * nubH).toNumber(), (by + ty * nubEnd   - ny * nubH).toNumber() ];
@@ -184,7 +195,7 @@ module FieldIcons {
         var n3 = [ (bx + tx * nubStart + nx * nubH).toNumber(), (by + ty * nubStart + ny * nubH).toNumber() ];
         dc.fillPolygon([n0, n1, n2, n3]);
 
-        var pad = screenW * (isAod ? 0.0058f : 0.0054f);
+        var pad = screenW * (isAod ? 0.0062f : 0.0058f);
         var innerL = (halfL - pad) * 2.0f * fillRatio;
         if (innerL > 1.0f) {
             var u0 = -halfL + pad;
@@ -336,49 +347,17 @@ module FieldIcons {
 
     function drawHeartIcon(dc as Graphics.Dc, cx as Float, cy as Float, sz as Float, color as Number, isAod as Boolean) as Void {
         dc.setColor(color, Graphics.COLOR_TRANSPARENT);
+        var n = HEART_U.size();
+        var pts = new Array<[Numeric, Numeric]>[n];
+        for (var i = 0; i < n; i++) {
+            pts[i] = [
+                (cx + HEART_U[i] * sz + 0.5f).toNumber(),
+                (cy + HEART_V[i] * sz + 0.5f).toNumber()
+            ];
+        }
         if (!isAod) {
-            var lobeOffX = sz * 0.44f;
-            var lobeY    = cy - sz * 0.24f;
-            var lobeR    = (sz * 0.50f + 0.5f).toNumber();
-            if (lobeR < 3) { lobeR = 3; }
-
-            dc.fillCircle((cx - lobeOffX + 0.5f).toNumber(), (lobeY + 0.5f).toNumber(), lobeR);
-            dc.fillCircle((cx + lobeOffX + 0.5f).toNumber(), (lobeY + 0.5f).toNumber(), lobeR);
-
-            var rx0 = cx + sz * 0.90f;
-            var ry0 = cy - sz * 0.06f;
-            var tipX = cx;
-            var tipY = cy + sz * 0.88f;
-            var lx0 = cx - sz * 0.90f;
-            var ly0 = cy - sz * 0.06f;
-
-            var segs = 6;
-            var poly = new Array<[Numeric, Numeric]>[segs * 2 + 2];
-            var idx = 0;
-            poly[idx] = [ (cx + 0.5f).toNumber(), (cy - sz * 0.34f + 0.5f).toNumber() ];
-            idx++;
-            for (var i = 0; i <= segs; i++) {
-                var t = i.toFloat() / segs.toFloat();
-                var pt = quadBezier(rx0, ry0, cx + sz * 0.62f, cy + sz * 0.48f, tipX, tipY, t);
-                poly[idx] = [ (pt[0] + 0.5f).toNumber(), (pt[1] + 0.5f).toNumber() ];
-                idx++;
-            }
-            for (var j = 1; j <= segs; j++) {
-                var t2 = j.toFloat() / segs.toFloat();
-                var pt2 = quadBezier(tipX, tipY, cx - sz * 0.62f, cy + sz * 0.48f, lx0, ly0, t2);
-                poly[idx] = [ (pt2[0] + 0.5f).toNumber(), (pt2[1] + 0.5f).toNumber() ];
-                idx++;
-            }
-            dc.fillPolygon(poly);
+            dc.fillPolygon(pts);
         } else {
-            var norm = getHeartOutlineNorm();
-            var n = norm.size();
-            var rad = sz * 0.96f;
-            var pts = new Array<[Numeric, Numeric]>[n];
-            for (var k = 0; k < n; k++) {
-                var np = norm[k];
-                pts[k] = [ (cx + np[0] * rad + 0.5f).toNumber(), (cy + np[1] * rad + 0.5f).toNumber() ];
-            }
             drawClosedPolyline(dc, pts, 2);
         }
     }
@@ -387,6 +366,26 @@ module FieldIcons {
         dc.setColor(color, Graphics.COLOR_TRANSPARENT);
         drawSingleFootprint(dc, cx - sz * 0.44f, cy - sz * 0.14f, sz, 0.1396f, isAod);
         drawSingleFootprint(dc, cx + sz * 0.44f, cy + sz * 0.16f, sz, 0.2443f, isAod);
+    }
+
+    function drawRotatedFootprintsIcon(
+        dc as Graphics.Dc,
+        cx as Float,
+        cy as Float,
+        sz as Float,
+        rotRad as Float,
+        color as Number,
+        isAod as Boolean
+    ) as Void {
+        dc.setColor(color, Graphics.COLOR_TRANSPARENT);
+        var cr = Math.cos(rotRad).toFloat();
+        var sr = Math.sin(rotRad).toFloat();
+        var lx = -sz * 0.44f;
+        var ly = -sz * 0.14f;
+        var rx =  sz * 0.44f;
+        var ry =  sz * 0.16f;
+        drawSingleFootprint(dc, cx + lx * cr - ly * sr, cy + lx * sr + ly * cr, sz, 0.1396f + rotRad, isAod);
+        drawSingleFootprint(dc, cx + rx * cr - ry * sr, cy + rx * sr + ry * cr, sz, 0.2443f + rotRad, isAod);
     }
 
     function drawSingleFootprint(dc as Graphics.Dc, fx as Float, fy as Float, sz as Float, tiltRad as Float, isAod as Boolean) as Void {
@@ -1060,67 +1059,6 @@ module FieldIcons {
             var b = pts[(i + 1) % n];
             dc.drawLine(a[0], a[1], b[0], b[1]);
         }
-    }
-
-    function getHeartOutlineNorm() as Array<[Float, Float]> {
-        var norm = _heartOutlineNorm;
-        if (norm != null) {
-            return norm;
-        }
-        var segs = 8;
-        var out = new Array<[Float, Float]>[segs * 4];
-        var idx = 0;
-        for (var i = 0; i < segs; i++) {
-            var t = i.toFloat() / segs.toFloat();
-            out[idx] = cubicBezier(0.0f, -0.52f, 0.26f, -0.96f, 0.98f, -0.82f, 0.98f, -0.20f, t);
-            idx++;
-        }
-        for (var i = 0; i < segs; i++) {
-            var t = i.toFloat() / segs.toFloat();
-            out[idx] = cubicBezier(0.98f, -0.20f, 0.98f, 0.34f, 0.42f, 0.68f, 0.00f, 0.88f, t);
-            idx++;
-        }
-        for (var i = 0; i < segs; i++) {
-            var t = i.toFloat() / segs.toFloat();
-            out[idx] = cubicBezier(0.00f, 0.88f, -0.42f, 0.68f, -0.98f, 0.34f, -0.98f, -0.20f, t);
-            idx++;
-        }
-        for (var i = 0; i < segs; i++) {
-            var t = i.toFloat() / segs.toFloat();
-            out[idx] = cubicBezier(-0.98f, -0.20f, -0.98f, -0.82f, -0.26f, -0.96f, 0.00f, -0.52f, t);
-            idx++;
-        }
-        _heartOutlineNorm = out;
-        return out;
-    }
-
-    function quadBezier(
-        x0 as Float, y0 as Float,
-        x1 as Float, y1 as Float,
-        x2 as Float, y2 as Float,
-        t as Float
-    ) as [Float, Float] {
-        var u = 1.0f - t;
-        var x = u * u * x0 + 2.0f * u * t * x1 + t * t * x2;
-        var y = u * u * y0 + 2.0f * u * t * y1 + t * t * y2;
-        return [x, y];
-    }
-
-    function cubicBezier(
-        x0 as Float, y0 as Float,
-        x1 as Float, y1 as Float,
-        x2 as Float, y2 as Float,
-        x3 as Float, y3 as Float,
-        t as Float
-    ) as [Float, Float] {
-        var u = 1.0f - t;
-        var uu = u * u;
-        var uuu = uu * u;
-        var tt = t * t;
-        var ttt = tt * t;
-        var x = uuu * x0 + 3.0f * uu * t * x1 + 3.0f * u * tt * x2 + ttt * x3;
-        var y = uuu * y0 + 3.0f * uu * t * y1 + 3.0f * u * tt * y2 + ttt * y3;
-        return [x, y];
     }
 
 }

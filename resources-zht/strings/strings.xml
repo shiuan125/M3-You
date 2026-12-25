@@ -8,9 +8,9 @@
     <string id="SettingHolidayEggs">節日彩蛋</string>
     <string id="SettingSlotTopArc">右上弧形進度條</string>
     <string id="SettingSlotBottomWave">底部波紋進度條</string>
-    <string id="SettingSlotChipTop">右上餅乾晶片</string>
-    <string id="SettingSlotChipMid">右中幸運草晶片</string>
-    <string id="SettingSlotChipBot">右下藥丸晶片</string>
+    <string id="SettingSlotChipTop">右上餅乾形狀</string>
+    <string id="SettingSlotChipMid">右中幸運草形狀</string>
+    <string id="SettingSlotChipBot">右下藥丸形狀</string>
     <string id="SettingCalorieGoal">每日卡路里目標</string>
     <string id="SettingDualTimeOffset">第二時區 (UTC偏移)</string>
 
@@ -26,6 +26,7 @@
     <string id="Theme9">焦糖蜜桃</string>
     <string id="Theme10">冷石墨灰</string>
     <string id="Theme11">暖卵石灰</string>
+    <string id="Theme12">非常莓好</string>
 
     <string id="DataBattery">電量</string>
     <string id="DataSteps">步數</string>

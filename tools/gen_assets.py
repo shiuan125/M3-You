@@ -78,8 +78,9 @@ def generate_clock_dual_fonts(
     out_dir: str,
     target_h: int,
     aod_stroke_px: float,
-    dilate_ratio: float = 0.035,
+    dilate_ratio: float = 0.0295,
     mask_expand_px: float = 3.2,
+    scale_x: float = 0.91,
 ):
     """
     Generate pixel-aligned solid (time_digits.fnt), hollow AOD thin-stroke (time_outline.fnt),
@@ -133,6 +134,10 @@ def generate_clock_dual_fonts(
             fill=255,
             font=font_ss,
         )
+        if abs(scale_x - 1.0) > 1e-4:
+            new_cw = max(1, int(round(cw * scale_x)))
+            base_img = base_img.resize((new_cw, ch), Image.Resampling.LANCZOS)
+            cw = new_cw
         arr = np.asarray(base_img, dtype=np.float32)
 
         # Compute exact Signed Distance Field (positive inside, negative outside)
@@ -327,19 +332,19 @@ def generate_launcher_icon(out_path: str, size: int = 54):
 
 
 if __name__ == "__main__":
-    # 390x390 (vivoactive 6) - ultra-plump SDF dilated digits matching reference art (106px height)
+    # 390x390 (vivoactive 6) - Plan A1 real-watch-safe expanded slimmer M3 digits (scale_x=0.91, dilate=0.0295)
     res_390 = os.path.join(BASE_DIR, "resources", "fonts")
-    generate_clock_dual_fonts(res_390, target_h=106, aod_stroke_px=2.4, dilate_ratio=0.0345, mask_expand_px=4.2)
+    generate_clock_dual_fonts(res_390, target_h=112, aod_stroke_px=2.55, dilate_ratio=0.0295, mask_expand_px=4.4, scale_x=0.91)
     generate_sec_font(res_390, "sec_digits", target_h=17)
 
-    # 416x416 (forerunner 265) - exact 416/390 proportional scale (113px height)
+    # 416x416 (forerunner 265) - exact 416/390 proportional scale
     res_416 = os.path.join(BASE_DIR, "resources-round-416x416", "fonts")
-    generate_clock_dual_fonts(res_416, target_h=113, aod_stroke_px=2.6, dilate_ratio=0.0345, mask_expand_px=4.5)
+    generate_clock_dual_fonts(res_416, target_h=120, aod_stroke_px=2.73, dilate_ratio=0.0295, mask_expand_px=4.7, scale_x=0.91)
     generate_sec_font(res_416, "sec_digits", target_h=18)
 
-    # 454x454 (venu 3) - exact 454/390 proportional scale (123px height)
+    # 454x454 (venu 3) - exact 454/390 proportional scale
     res_454 = os.path.join(BASE_DIR, "resources-round-454x454", "fonts")
-    generate_clock_dual_fonts(res_454, target_h=123, aod_stroke_px=2.8, dilate_ratio=0.0345, mask_expand_px=4.9)
+    generate_clock_dual_fonts(res_454, target_h=130, aod_stroke_px=2.96, dilate_ratio=0.0295, mask_expand_px=5.1, scale_x=0.91)
     generate_sec_font(res_454, "sec_digits", target_h=20)
 
     # Launcher icons (vivoactive6=54px, fr265=60px, venu3=70px)

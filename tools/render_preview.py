@@ -46,6 +46,7 @@ THEME_NAMES = [
     ("9", "Caramel Peach",     "焦糖蜜桃"),
     ("10", "Cool Graphite",    "冷石墨灰"),
     ("11", "Warm Stone",       "暖卵石灰"),
+    ("12", "Berry Berry Berry Good", "非常莓好"),
 ]
 
 THEME_PALETTES_HEX = [
@@ -133,6 +134,13 @@ THEME_PALETTES_HEX = [
         0xC9BDB2, 0x3A2E26, 0xB5A698, 0x2E241C, 0xE0D6CC, 0x3C322A,
         0x2A2420, 0xE6DDD4, 0xCDBFB2, 0x5C524A,
     ],
+    # 12: Berry Berry Berry Good (Blueberry hour x Strawberry minute x Raspberry accents)
+    [
+        0xF7DCE8, 0xFF7FA8, 0x3A1E30, 0xF7D4E4,
+        0x9BB4FF, 0xFF8FA6, 0xE57CC0, 0x320D28,
+        0xA6BCFF, 0x1B265C, 0xFF99AE, 0x591225, 0xE292CC, 0x441038,
+        0x221933, 0xF8E4EE, 0xA3B8FF, 0x4B355C,
+    ],
 ]
 
 
@@ -211,8 +219,8 @@ class BMFont:
             x += info["xadvance"]
 
 
-def draw_radial_text(img, text, font, center_deg, radius, color, extra_px=0.0, cx=None, cy=None):
-    """Simulate native Connect IQ drawRadialText with accurate glyph advance, kerning, and convex-arc spacing."""
+def draw_radial_text(img, text, font, center_deg, radius, color, extra_px=0.0, cx=None, cy=None, ccw=False):
+    """Simulate native Connect IQ drawRadialText with accurate glyph advance, kerning, and arc spacing."""
     if cx is None:
         cx = img.width / 2.0
     if cy is None:
@@ -229,14 +237,14 @@ def draw_radial_text(img, text, font, center_deg, radius, color, extra_px=0.0, c
         cum_w.append(td.textlength(text[:i], font=font))
     advs = [cum_w[i + 1] - cum_w[i] for i in range(len(text))]
 
-    # Account for convex arc expansion at glyph cap top so wide upper letters (W/T/V) never crowd neighbors
+    # Account for convex/concave arc expansion at glyph cap edge
     ref_bb = td.textbbox((0, 0), "H", font=font)
     cap_h = max(8.0, float(ref_bb[3] - ref_bb[1]))
-    r_arc = max(20.0, radius - cap_h * 0.35)
+    r_arc = max(20.0, radius + cap_h * 0.20) if ccw else max(20.0, radius - cap_h * 0.35)
 
     total_w = cum_w[-1] + extra_px * max(0, len(text) - 1)
     total_ang = math.degrees(total_w / r_arc)
-    cur_deg = center_deg + total_ang / 2.0
+    cur_deg = (center_deg - total_ang / 2.0) if ccw else (center_deg + total_ang / 2.0)
 
     # 2x supersampled glyph placement to eliminate integer-pixel jitter between adjacent characters
     ss = 2
@@ -247,10 +255,16 @@ def draw_radial_text(img, text, font, center_deg, radius, color, extra_px=0.0, c
     layer = Image.new("RGBA", (img.width * ss, img.height * ss), (0, 0, 0, 0))
     for idx, (ch, adv) in enumerate(zip(text, advs)):
         ch_ang = math.degrees(adv / r_arc)
-        mid_deg = cur_deg - ch_ang / 2.0
-        cur_deg -= ch_ang
-        if idx < len(text) - 1:
-            cur_deg -= math.degrees(extra_px / r_arc)
+        if ccw:
+            mid_deg = cur_deg + ch_ang / 2.0
+            cur_deg += ch_ang
+            if idx < len(text) - 1:
+                cur_deg += math.degrees(extra_px / r_arc)
+        else:
+            mid_deg = cur_deg - ch_ang / 2.0
+            cur_deg -= ch_ang
+            if idx < len(text) - 1:
+                cur_deg -= math.degrees(extra_px / r_arc)
         if ch == " ":
             continue
 
@@ -259,7 +273,7 @@ def draw_radial_text(img, text, font, center_deg, radius, color, extra_px=0.0, c
         cd = ImageDraw.Draw(ch_img)
         # Preserve authentic horizontal side-bearings and uniform baseline across all glyphs
         cd.text((64.0 - ch_adv_hi / 2.0, 64.0 - hi_mid_y), ch, font=hi_font, fill=color + (255,))
-        rot = mid_deg - 90.0
+        rot = (mid_deg - 270.0) if ccw else (mid_deg - 90.0)
         rot_img = ch_img.rotate(rot, resample=Image.Resampling.BICUBIC, expand=True)
 
         rad = math.radians(mid_deg)
@@ -317,6 +331,57 @@ def render_watchface(
 
     def S(v):
         return v * SS
+
+    def build_curved_pill_arc_poly(cx, cy, arc_r, half_w, start_deg, end_deg):
+        cap_deg = (half_w / arc_r) * (180.0 / math.pi)
+        inner_start = start_deg - cap_deg
+        inner_end = end_deg + cap_deg
+        if inner_start <= inner_end:
+            rad_c = math.radians(start_deg - cap_deg)
+            c0x = cx + arc_r * math.cos(rad_c)
+            c0y = cy - arc_r * math.sin(rad_c)
+            return [
+                (c0x + half_w * math.cos(i * 2.0 * math.pi / 16.0),
+                 c0y + half_w * math.sin(i * 2.0 * math.pi / 16.0))
+                for i in range(16)
+            ]
+        pts = []
+        for i in range(11):
+            deg = inner_start + (inner_end - inner_start) * i / 10.0
+            rad = math.radians(deg)
+            rr = arc_r + half_w
+            pts.append((cx + rr * math.cos(rad), cy - rr * math.sin(rad)))
+        rad_e = math.radians(inner_end)
+        cex = cx + arc_r * math.cos(rad_e)
+        cey = cy - arc_r * math.sin(rad_e)
+        urx, ury = math.cos(rad_e), -math.sin(rad_e)
+        utx, uty = math.sin(rad_e), math.cos(rad_e)
+        for k in range(1, 8):
+            phi = k * math.pi / 8.0
+            cp, sp = math.cos(phi), math.sin(phi)
+            pts.append((cex + half_w * (cp * urx + sp * utx),
+                        cey + half_w * (cp * ury + sp * uty)))
+        for i in range(11):
+            deg = inner_end + (inner_start - inner_end) * i / 10.0
+            rad = math.radians(deg)
+            ri = arc_r - half_w
+            pts.append((cx + ri * math.cos(rad), cy - ri * math.sin(rad)))
+        rad_s = math.radians(inner_start)
+        csx = cx + arc_r * math.cos(rad_s)
+        csy = cy - arc_r * math.sin(rad_s)
+        urx_s, ury_s = math.cos(rad_s), -math.sin(rad_s)
+        utx_s, uty_s = -math.sin(rad_s), -math.cos(rad_s)
+        for k in range(1, 8):
+            phi = k * math.pi / 8.0
+            cp, sp = math.cos(phi), math.sin(phi)
+            pts.append((csx + half_w * ((-cp) * urx_s + sp * utx_s),
+                        csy + half_w * ((-cp) * ury_s + sp * uty_s)))
+        return pts
+
+    def draw_curved_pill_arc_ss(radius, pen_w, start_deg, end_deg, rgb):
+        half_w = pen_w / 2.0
+        pts = build_curved_pill_arc_poly(CX, CY, radius, half_w, start_deg, end_deg)
+        d.polygon([(S(x), S(y)) for x, y in pts], fill=rgb + (255,))
 
     def draw_arc_ss(radius, pen_w, start_deg, end_deg, rgb, ccw=False):
         if ccw:
@@ -433,36 +498,20 @@ def render_watchface(
             draw_closed_poly_ss(pts, rgb, 2)
 
     def draw_heart_ss(cx0, cy0, sz0, rgb, force_hollow=False):
+        heart_uv = [
+            ( 0.000, -0.595), ( 0.122, -0.736), ( 0.275, -0.833), ( 0.453, -0.872),
+            ( 0.634, -0.841), ( 0.791, -0.753), ( 0.902, -0.605), ( 0.956, -0.434),
+            ( 0.948, -0.243), ( 0.910, -0.065), ( 0.827,  0.094), ( 0.707,  0.238),
+            ( 0.568,  0.369), ( 0.426,  0.495), ( 0.282,  0.616), ( 0.141,  0.742),
+            ( 0.000,  0.872), (-0.141,  0.742), (-0.282,  0.616), (-0.426,  0.495),
+            (-0.568,  0.369), (-0.707,  0.238), (-0.827,  0.094), (-0.910, -0.065),
+            (-0.948, -0.243), (-0.956, -0.434), (-0.902, -0.605), (-0.791, -0.753),
+            (-0.634, -0.841), (-0.453, -0.872), (-0.275, -0.833), (-0.122, -0.736),
+        ]
+        pts_h = [(cx0 + u * sz0, cy0 + v * sz0) for u, v in heart_uv]
         if (not is_aod) and (not force_hollow):
-            lobe_off = sz0 * 0.44
-            lobe_y   = cy0 - sz0 * 0.24
-            lobe_r   = sz0 * 0.50
-            fill_circle_ss(cx0 - lobe_off, lobe_y, lobe_r, rgb)
-            fill_circle_ss(cx0 + lobe_off, lobe_y, lobe_r, rgb)
-            rx0, ry0 = cx0 + sz0 * 0.90, cy0 - sz0 * 0.06
-            tip_x, tip_y = cx0, cy0 + sz0 * 0.88
-            lx0, ly0 = cx0 - sz0 * 0.90, cy0 - sz0 * 0.06
-            h_poly = [(S(cx0), S(cy0 - sz0 * 0.34))]
-            for i in range(7):
-                px, py = quad_bezier(rx0, ry0, cx0 + sz0 * 0.62, cy0 + sz0 * 0.48, tip_x, tip_y, i / 6.0)
-                h_poly.append((S(px), S(py)))
-            for j in range(1, 7):
-                px, py = quad_bezier(tip_x, tip_y, cx0 - sz0 * 0.62, cy0 + sz0 * 0.48, lx0, ly0, j / 6.0)
-                h_poly.append((S(px), S(py)))
-            d.polygon(h_poly, fill=rgb + (255,))
+            d.polygon([(S(x), S(y)) for x, y in pts_h], fill=rgb + (255,))
         else:
-            curves = [
-                ( 0.00, -0.52,  0.26, -0.96,  0.98, -0.82,  0.98, -0.20),
-                ( 0.98, -0.20,  0.98,  0.34,  0.42,  0.68,  0.00,  0.88),
-                ( 0.00,  0.88, -0.42,  0.68, -0.98,  0.34, -0.98, -0.20),
-                (-0.98, -0.20, -0.98, -0.82, -0.26, -0.96,  0.00, -0.52),
-            ]
-            rad_h = sz0 * 0.96
-            pts_h = []
-            for c in curves:
-                for i in range(8):
-                    px, py = cubic_bezier(*c, i / 8.0)
-                    pts_h.append((cx0 + px * rad_h, cy0 + py * rad_h))
             draw_closed_poly_ss(pts_h, rgb, 2)
 
     def draw_sun_ss(cx0, cy0, sz0, rgb, pen_px):
@@ -581,9 +630,17 @@ def render_watchface(
             draw_sun_ss(cx0, cy0, sz0, rgb, 1 if is_aod else 2)
         elif kind == "clear_night":
             draw_moon_ss(cx0, cy0, sz0 * 0.94, rgb)
+        elif kind in ("pcloudy_day", "partly"):
+            draw_sun_ss(cx0 + sz0 * 0.30, cy0 - sz0 * 0.28, sz0 * 0.56, rgb, 1)
+            draw_cloud_ss(cx0 - sz0 * 0.14, cy0 + sz0 * 0.22, sz0 * 0.78, rgb)
         elif kind in ("pcloudy_night", "partly_night"):
             draw_moon_ss(cx0 - sz0 * 0.03, cy0 - sz0 * 0.04, sz0 * 0.92, rgb)
             draw_night_cloud_overlay_ss(cx0, cy0, sz0 * 0.92, rgb, bg_rgb)
+        elif kind == "rain":
+            draw_cloud_ss(cx0, cy0 - sz0 * 0.26, sz0 * 0.86, rgb)
+            d.line((S(cx0 - sz0 * 0.42), S(cy0 + sz0 * 0.30), S(cx0 - sz0 * 0.58), S(cy0 + sz0 * 0.84)), fill=rgb + (255,), width=2 * SS)
+            d.line((S(cx0 + 0.00),       S(cy0 + sz0 * 0.30), S(cx0 - sz0 * 0.16), S(cy0 + sz0 * 0.84)), fill=rgb + (255,), width=2 * SS)
+            d.line((S(cx0 + sz0 * 0.42), S(cy0 + sz0 * 0.30), S(cx0 + sz0 * 0.26), S(cy0 + sz0 * 0.84)), fill=rgb + (255,), width=2 * SS)
         elif kind == "floors":
             pts = [
                 (cx0 - sz0 * 0.80, cy0 + sz0 * 0.72), (cx0 - sz0 * 0.80, cy0 + sz0 * 0.24),
@@ -704,32 +761,35 @@ def render_watchface(
     top_kind = top_cfg["kind"]
     top_text = top_cfg["text"]
 
-    arc_r = R * 0.938
-    start_deg, span_deg = 84.0, 27.0
+    arc_r = R * 0.923
+    start_deg, span_deg = 84.0, 29.0
     end_deg = start_deg - span_deg
     if not is_aod:
-        pen_w = max(6, round(W * 0.0205))
-        active_end = start_deg - span_deg * top_prog
+        pen_w = 8 if W >= 440 else 7
+        cap_deg = math.degrees(3.0 / arc_r)
+        arc_start_i = int(round(start_deg - cap_deg))
+        arc_end_i = int(round(end_deg + cap_deg))
         if top_prog < 0.995:
-            draw_arc_ss(arc_r, pen_w, start_deg, end_deg, col["batt_trk"], ccw=False)
+            draw_arc_ss(arc_r, pen_w, float(arc_start_i), float(arc_end_i), col["batt_trk"], ccw=False)
         if top_prog > 0.005:
-            draw_end = end_deg if top_prog >= 0.995 else active_end
-            draw_arc_ss(arc_r, pen_w, start_deg, draw_end, col["batt_arc"], ccw=False)
+            fill_end_i = max(arc_end_i, min(arc_start_i, int(round(arc_start_i - (arc_start_i - arc_end_i) * top_prog))))
+            draw_arc_ss(arc_r, pen_w, float(arc_start_i), float(fill_end_i), col["batt_arc"], ccw=False)
 
-    # Icon
-    item_gap_deg = 1.6
-    text_gap_deg = 1.8
-    icon_half_left_deg = 2.8
-    icon_half_right_deg = 3.2
-    icon_center_deg = (end_deg - 1.0) - item_gap_deg - icon_half_left_deg
+    # Icon — equal gaps on both sides of the battery
+    gap_deg = 2.1
+    deg_per_px = (180.0 / math.pi) / arc_r
+    outline_half = 1.0
+    icon_half_left_deg = (W * 0.0242 + outline_half) * deg_per_px
+    icon_half_right_deg = (W * 0.0242 + W * 0.0070 + outline_half) * deg_per_px
+    icon_center_deg = end_deg - gap_deg - icon_half_left_deg
     batt_col = col["aod_batt"] if is_aod else col["batt_txt"]
-    icon_r = R * 0.932
+    icon_r = arc_r
     rad = math.radians(icon_center_deg)
     bx, by = CX + icon_r * math.cos(rad), CY - icon_r * math.sin(rad)
     if top_kind == "battery":
         tx, ty = math.sin(rad), math.cos(rad)
         nx, ny = math.cos(rad), -math.sin(rad)
-        half_l, half_h, c_rad = W * 0.0220, W * 0.0128, W * 0.0042
+        half_l, half_h, c_rad = W * 0.0242, W * 0.0142, W * 0.0046
         pts_b = [
             (S(bx - tx * (half_l - c_rad) - nx * half_h), S(by - ty * (half_l - c_rad) - ny * half_h)),
             (S(bx + tx * (half_l - c_rad) - nx * half_h), S(by + ty * (half_l - c_rad) - ny * half_h)),
@@ -741,14 +801,14 @@ def render_watchface(
             (S(bx - tx * half_l - nx * (half_h - c_rad)), S(by - ty * half_l - ny * (half_h - c_rad))),
         ]
         d.polygon(pts_b, outline=batt_col + (255,), width=(1 if is_aod else 2) * SS)
-        nub_s, nub_e, nub_h = half_l + W * 0.0018, half_l + W * 0.0064, half_h * 0.45
+        nub_s, nub_e, nub_h = half_l + W * 0.0020, half_l + W * 0.0070, half_h * 0.45
         d.polygon([
             (S(bx + tx * nub_s - nx * nub_h), S(by + ty * nub_s - ny * nub_h)),
             (S(bx + tx * nub_e - nx * nub_h), S(by + ty * nub_e - ny * nub_h)),
             (S(bx + tx * nub_e + nx * nub_h), S(by + ty * nub_e + ny * nub_h)),
             (S(bx + tx * nub_s + nx * nub_h), S(by + ty * nub_s + ny * nub_h)),
         ], fill=batt_col + (255,))
-        pad_b = W * (0.0058 if is_aod else 0.0054)
+        pad_b = W * (0.0062 if is_aod else 0.0058)
         inner_l = (half_l - pad_b) * 2.0 * top_prog
         if inner_l > 1.0:
             u0, u1, ih = -half_l + pad_b, -half_l + pad_b + inner_l, half_h - pad_b
@@ -761,46 +821,45 @@ def render_watchface(
     else:
         draw_field_icon_ss(top_kind, bx, by, W * 0.023, batt_col, (0, 0, 0))
 
-    # 2. Right-side Configurable 3 Chips
-    chip_cx     = int(math.floor(W * 0.712 + 0.5))
-    chip_r      = int(math.floor(W * 0.1045 + 0.5))
+    # 2. Right-side Configurable 3 Chips (Plan A1 real-watch-safe expanded)
+    chip_cx     = int(math.floor(W * 0.720 + 0.5))
+    chip_r      = int(math.floor(W * 0.112 + 0.5))
     pill_ry     = int(math.floor(chip_r * 0.540 + 0.5))
-    chip_gap    = int(math.floor(H * 0.018 + 0.5))
+    chip_gap    = int(math.floor(H * 0.017 + 0.5))
     total_h     = chip_r * 4 + pill_ry * 2 + chip_gap * 2
-    group_mid_y = int(math.floor(H * 0.488 + 0.5))
+    group_mid_y = int(math.floor(H * 0.490 + 0.5))
     top_y       = group_mid_y - (total_h // 2)
 
     bb_cx, bb_cy = float(chip_cx), float(top_y + chip_r)
     hr_cx, hr_cy = float(chip_cx), float(top_y + chip_r * 3 + chip_gap)
     wx_cx, wx_cy = float(chip_cx), float(top_y + chip_r * 4 + chip_gap * 2 + pill_ry)
 
-    # Fonts (Date & Top-Arc match Widget Heart-Rate font size & cap height: 0.056*W = 22px @ 390, 25px @ 454)
-    roboto_bld = os.path.join(BASE_DIR, "tools", "fonts", "Roboto-Bold.ttf")
+    # Fonts (_fontDate & _fontArc share the same font family mapping as _fontWidget)
     f_bld = r"C:\Windows\Fonts\segoeuib.ttf"
-    f_bld_arc = roboto_bld if os.path.exists(roboto_bld) else f_bld
-    font_date           = ImageFont.truetype(f_bld_arc, round(W * 0.056))
-    font_arc            = ImageFont.truetype(f_bld_arc, round(W * 0.056))
-    font_widget         = ImageFont.truetype(f_bld, round(W * 0.056))
-    font_widget_compact = ImageFont.truetype(f_bld, round(W * 0.047))
-    font_steps          = ImageFont.truetype(f_bld, round(W * 0.052))
+    font_date           = ImageFont.truetype(f_bld, round(W * 0.066))
+    font_arc            = ImageFont.truetype(f_bld, round(W * 0.066))
+    font_widget         = ImageFont.truetype(f_bld, round(W * 0.061))
+    font_widget_compact = ImageFont.truetype(f_bld, round(W * 0.051))
+    font_steps          = ImageFont.truetype(f_bld, round(W * 0.0615))
     _meas_draw = ImageDraw.Draw(Image.new("RGBA", (10, 10)))
 
     c1_cfg = slot_chip_top or {"kind": "body_battery", "text": bb_val}
     c2_cfg = slot_chip_mid or {"kind": "heart_rate", "text": hr_val}
     c3_cfg = slot_chip_bot or {"kind": wx_kind, "text": wx_val}
 
-    # 2A. Chip 1: Cookie-8
+    # 2A. Chip 1: Cookie-7
     c1_fg = col["aod_c1"] if is_aod else col["c1_fg"]
     if c1_cfg["kind"] != "none":
         if not is_aod:
-            c8_off = int(math.floor(chip_r * 0.63 + 0.5))
-            c8_r   = chip_r - c8_off
-            c8_dg  = int(math.floor(c8_off * 0.707107 + 0.5))
-            c8_cr  = int(chip_r * 0.85)
-            fill_circle_ss(bb_cx, bb_cy, c8_cr, col["c1_bg"])
-            for ox, oy in ((c8_off, 0), (-c8_off, 0), (0, c8_off), (0, -c8_off),
-                           (c8_dg, c8_dg), (-c8_dg, c8_dg), (-c8_dg, -c8_dg), (c8_dg, -c8_dg)):
-                fill_circle_ss(bb_cx + ox, bb_cy + oy, c8_r, col["c1_bg"])
+            c7_off = int(math.floor(chip_r * 0.59 + 0.5))
+            c7_r   = chip_r - c7_off
+            c7_cr  = int(chip_r * 0.85)
+            fill_circle_ss(bb_cx, bb_cy, c7_cr, col["c1_bg"])
+            for k in range(7):
+                ang = -math.pi * 0.5 + (2.0 * math.pi * k) / 7.0
+                ox = int(math.floor(c7_off * math.cos(ang) + (0.5 if math.cos(ang) >= 0.0 else -0.5)))
+                oy = int(math.floor(c7_off * math.sin(ang) + (0.5 if math.sin(ang) >= 0.0 else -0.5)))
+                fill_circle_ss(bb_cx + ox, bb_cy + oy, c7_r, col["c1_bg"])
         c1_sz = chip_r * (0.37 if c1_cfg["kind"] in ("body_battery", "stress") else 0.31)
         draw_field_icon_ss(c1_cfg["kind"], bb_cx, bb_cy - chip_r * 0.28, c1_sz, c1_fg, (0, 0, 0) if is_aod else col["c1_bg"])
 
@@ -851,11 +910,11 @@ def render_watchface(
     step_str = bot_cfg["text"]
 
     if not is_aod:
-        pill_r = R * 0.834
+        pill_r = R * 0.847
         pill_thick = round(W * 0.126)
         draw_arc_ss(pill_r, pill_thick, 243.0, 297.0, col["st_bg"], ccw=True)
 
-    prog_r = R * 0.896
+    prog_r = R * 0.909
     prog_thick = 3 if is_aod else max(4, round(W * 0.0128))
     prog_start, prog_end = 245.0, 295.0
     active_end_st = prog_start + (prog_end - prog_start) * step_prog
@@ -870,18 +929,37 @@ def render_watchface(
     if step_prog > 0.005:
         draw_wavy_arc_ccw_ss(prog_r, prog_thick, prog_start, active_end_st, prog_start, wave_amp_st, wave_len_st, w_act_col)
 
-    text_y = round(CY + R * 0.764)
+    step_text_r = R * 0.802
     bot_font = font_steps
     tw_st = _meas_draw.textlength(step_str, font=bot_font)
-    icon_w_st = round(W * 0.054)
-    gap_st = round(W * 0.018)
+    icon_w_st = W * 0.060
+    gap_st = W * 0.018
     if (icon_w_st + gap_st + tw_st) > W * 0.42:
         bot_font = font_widget_compact
         tw_st = _meas_draw.textlength(step_str, font=bot_font)
-    start_x_st = round(CX - (icon_w_st + gap_st + tw_st) / 2.0)
+    deg_per_px_st = math.degrees(1.0 / step_text_r)
+    icon_span_deg_st = icon_w_st * deg_per_px_st
+    gap_deg_st = gap_st * deg_per_px_st
+    text_span_deg_st = tw_st * deg_per_px_st
+    total_deg_st = icon_span_deg_st + gap_deg_st + text_span_deg_st
+    left_edge_deg_st = 270.0 - total_deg_st * 0.5
+    icon_angle_deg_st = left_edge_deg_st + icon_span_deg_st * 0.5
+    text_angle_deg_st = left_edge_deg_st + icon_span_deg_st + gap_deg_st + text_span_deg_st * 0.5
     st_txt_col = col["aod_st_txt"] if is_aod else col["st_txt"]
 
-    draw_field_icon_ss(bot_kind, start_x_st + icon_w_st / 2.0, float(text_y), W * 0.0285, st_txt_col, (0, 0, 0) if is_aod else col["st_bg"])
+    i_rad_st = math.radians(icon_angle_deg_st)
+    ix_st = CX + step_text_r * math.cos(i_rad_st)
+    iy_st = CY - step_text_r * math.sin(i_rad_st)
+    icon_sz_st = W * 0.0320
+    if bot_kind == "steps":
+        rot_st = math.radians(270.0 - icon_angle_deg_st)
+        cr_st, sr_st = math.cos(rot_st), math.sin(rot_st)
+        lx_st, ly_st = -icon_sz_st * 0.44, -icon_sz_st * 0.14
+        rx_st, ry_st =  icon_sz_st * 0.44,  icon_sz_st * 0.16
+        draw_single_footprint_ss(ix_st + lx_st * cr_st - ly_st * sr_st, iy_st + lx_st * sr_st + ly_st * cr_st, icon_sz_st, 0.1396 + rot_st, st_txt_col)
+        draw_single_footprint_ss(ix_st + rx_st * cr_st - ry_st * sr_st, iy_st + rx_st * sr_st + ry_st * cr_st, icon_sz_st, 0.2443 + rot_st, st_txt_col)
+    else:
+        draw_field_icon_ss(bot_kind, ix_st, iy_st, icon_sz_st, st_txt_col, (0, 0, 0) if is_aod else col["st_bg"])
 
     # Downsample 2x vector layer to 1x (size x size)
     img = canvas.resize((W, H), Image.Resampling.LANCZOS)
@@ -899,10 +977,10 @@ def render_watchface(
     mask_font = BMFont(os.path.join(fonts_dir, "time_mask.fnt"))
     sec_font  = BMFont(os.path.join(fonts_dir, "sec_digits.fnt"))
 
-    col0_x = int(math.floor(W * 0.261 + 0.5))
-    col1_x = int(math.floor(W * 0.443 + 0.5))
-    hour_y = int(math.floor(H * 0.383 + 0.5))
-    min_y  = int(math.floor(H * 0.613 + 0.5))
+    col0_x = int(math.floor(W * 0.230 + 0.5))
+    col1_x = int(math.floor(W * 0.422 + 0.5))
+    hour_y = int(math.floor(H * 0.369 + 0.5))
+    min_y  = int(math.floor(H * 0.625 + 0.5))
 
     h_col = col["aod_hour"] if is_aod else col["hour"]
     m_col = col["aod_min"]  if is_aod else col["min"]
@@ -930,11 +1008,12 @@ def render_watchface(
 
     # Seconds rounded pill (Active mode ONLY; completely hidden in AOD)
     if not is_aod:
-        sec_w, sec_h = int(math.floor(W * 0.114 + 0.5)), int(math.floor(H * 0.078 + 0.5))
-        sec_cx, sec_cy = int(math.floor(W * 0.505 + 0.5)), int(math.floor(H * 0.712 + 0.5))
+        sec_w, sec_h = int(math.floor(W * 0.104 + 0.5)), int(math.floor(H * 0.070 + 0.5))
+        sec_cx = int(math.floor(W * 0.4751 + 0.5))
+        sec_cy = int(math.floor(H * 0.7334 + 0.5))
         sec_x, sec_y = sec_cx - sec_w // 2, sec_cy - sec_h // 2
         sec_cr = sec_h // 2
-        bdr = 4 if W >= 440 else 3
+        bdr = 3 if W >= 440 else 2
         d1.rounded_rectangle(
             (sec_x - bdr, sec_y - bdr, sec_x + sec_w + bdr, sec_y + sec_h + bdr),
             radius=sec_cr + bdr,
@@ -947,14 +1026,14 @@ def render_watchface(
         )
         sec_font.draw_centered(img, sec_cx, sec_cy, sec_str, col["sec_txt"])
 
-    # Top-left Curved Date & Top-right Battery Percentage (unified with Heart-Rate widget cap height, native single radial draw)
+    # Top-left Curved Date & Top-right Battery Percentage (concentric outer arc R * 0.923)
     date_col = col["aod_date"] if is_aod else col["date"]
-    draw_radial_text(img, date_str, font_date, 121.0, R * 0.918, date_col, extra_px=0.0)
+    draw_radial_text(img, date_str, font_date, 127.0, arc_r, date_col, extra_px=0.0)
 
     val_px = d1.textlength(top_text, font=font_arc)
     val_deg = math.degrees(val_px / arc_r)
-    val_center_deg = (icon_center_deg - icon_half_right_deg) - text_gap_deg - (val_deg / 2.0)
-    draw_radial_text(img, top_text, font_arc, val_center_deg, R * 0.918, batt_col, extra_px=0.0)
+    val_center_deg = (icon_center_deg - icon_half_right_deg) - gap_deg - (val_deg / 2.0)
+    draw_radial_text(img, top_text, font_arc, val_center_deg, arc_r, batt_col, extra_px=0.0)
 
     # Right 3-chip values (auto-compact for long text; skip when kind == "none")
     if c1_cfg["kind"] != "none":
@@ -968,8 +1047,8 @@ def render_watchface(
     if c3_cfg["kind"] != "none":
         d1.text((round(wx_text_x), round(wx_cy)), c3_text, font=wx_font, fill=c3_fg + (255,), anchor="mm")
 
-    # Bottom bar text
-    d1.text((start_x_st + icon_w_st + gap_st, text_y), step_str, font=bot_font, fill=st_txt_col + (255,), anchor="lm")
+    # Bottom bar curved text along concentric smile arc
+    draw_radial_text(img, step_str, bot_font, text_angle_deg_st, step_text_r, st_txt_col, extra_px=0.0, ccw=True)
 
     # Apply circular watch mask
     mask = Image.new("L", (W, H), 0)
@@ -1037,7 +1116,10 @@ def render_all_8_themes_grid(out_path: str):
     for idx in range(total):
         r = idx // cols
         c = idx % cols
-        x0 = pad_x + c * (cell_w + pad_x)
+        items_in_row = min(cols, total - r * cols)
+        row_w = items_in_row * cell_w + (items_in_row - 1) * pad_x
+        row_start_x = (grid_w - row_w) // 2
+        x0 = row_start_x + c * (cell_w + pad_x)
         y0 = header_h + pad_y + r * (cell_h + pad_y)
 
         face = render_watchface(theme_idx=idx, is_aod=False, with_bezel=True)

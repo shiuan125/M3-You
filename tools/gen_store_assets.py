@@ -31,7 +31,11 @@ import glob
 import math
 import os
 import re
+import sys
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import render_preview as _rp
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT_DIR  = os.path.join(BASE_DIR, "store_assets")
@@ -699,6 +703,51 @@ def render_watchface(
     slot_chip_mid: dict | None = None,
     slot_chip_bot: dict | None = None,
 ) -> Image.Image:
+    """Delegate directly to render_preview.render_watchface (454x454) for 100% parity with latest MaterialUi3View.mc."""
+    return _rp.render_watchface(
+        theme_idx=theme_idx,
+        is_aod=is_aod,
+        date_str=date_str,
+        hour_str=hour_str,
+        min_str=min_str,
+        sec_str=sec_str,
+        batt=batt,
+        bb_val=bb_val,
+        hr_val=hr_val,
+        wx_val=temp_val,
+        wx_kind=weather_kind,
+        steps=steps,
+        step_goal=step_goal,
+        with_bezel=False,
+        slot_top_arc=slot_top_arc,
+        slot_bottom_wave=slot_bottom_wave,
+        slot_chip_top=slot_chip_top,
+        slot_chip_mid=slot_chip_mid,
+        slot_chip_bot=slot_chip_bot,
+        size=454,
+    )
+
+
+def _legacy_render_watchface_unused(
+    theme_idx: int = 4,
+    is_aod: bool = False,
+    hour_str: str = "10",
+    min_str: str = "09",
+    sec_str: str = "42",
+    date_str: str = "TUE, DEC 22",
+    batt: float = 84.0,
+    bb_val: str = "86",
+    hr_val: str = "68",
+    temp_val: str = "24°",
+    weather_kind: str = "clear_day",
+    steps: int = 8420,
+    step_goal: int = 10000,
+    slot_top_arc: dict | None = None,
+    slot_bottom_wave: dict | None = None,
+    slot_chip_top: dict | None = None,
+    slot_chip_mid: dict | None = None,
+    slot_chip_bot: dict | None = None,
+) -> Image.Image:
     col = get_theme_colors(theme_idx)
     SS = 2
     canvas = Image.new("RGBA", (W * SS, H * SS), (0, 0, 0, 255))
@@ -1074,11 +1123,11 @@ def generate_hero_banner(face_main: Image.Image, face_left: Image.Image, face_ri
     d.text((66, 142), "M3",  fill=(244, 242, 252, 255), font=title_font)
     d.text((66, 238), "You", fill=(199, 180, 244, 255), font=title_font)
 
-    d.text((68, 372), "9 Expressive Themes · 5 Custom Data Slots", fill=(214, 218, 232, 255), font=sub_font)
+    d.text((68, 372), "13 Expressive Themes · 5 Custom Data Slots", fill=(214, 218, 232, 255), font=sub_font)
     d.text((68, 412), "8 Holiday Eggs · On-Watch Menu · Hollow AOD", fill=(168, 175, 194, 255), font=sub_font)
 
     chips = [
-        ("9 Color Themes", (44, 34, 68, 255), (211, 182, 248, 255)),
+        ("13 Color Themes", (44, 34, 68, 255), (211, 182, 248, 255)),
         ("5 Custom Slots", (24, 42, 66, 255), (166, 201, 236, 255)),
         ("Wireframe AOD",  (24, 48, 36, 255), (165, 236, 191, 255)),
     ]
@@ -1221,7 +1270,7 @@ def generate_mono_weather_overview(out_path: str):
     notes = [
         "• 全部 11 種天氣均為純程式碼向量繪製",
         "• 零點陣 PNG 資源，支援 390 / 454 等比縮放",
-        "• 自動隨 9 套主題配色切換專屬高對比前景色",
+        "• 自動隨 13 套主題配色切換專屬高對比前景色",
         "• 依 Garmin Weather 日出/日落自動切換彎月",
         "• 無定位資料時自動啟用 18:00–06:00 夜間備援",
         "• AOD 模式自動轉為空心細線框防烙印低亮度",
@@ -1355,10 +1404,16 @@ if __name__ == "__main__":
         slot_chip_mid={"kind": "stress", "text": "32"},
         slot_chip_bot={"kind": "recovery", "text": "14h"},
     )
+    face_hero_berry = render_watchface(
+        theme_idx=12, is_aod=False,
+        hour_str="11", min_str="58", sec_str="36", date_str="FRI, DEC 25",
+        batt=90, bb_val="88", hr_val="72", temp_val="21°",
+        weather_kind="clear_day", steps=9420, step_goal=10000,
+    )
     generate_hero_banner(
         faces["screenshot_05_theme4_lavender_mint.png"],
         face_hero_frost,
-        faces["screenshot_06_theme5_cornflower_coral.png"],
+        face_hero_berry,
         os.path.join(OUT_DIR, "hero_1440x720.png"),
     )
 

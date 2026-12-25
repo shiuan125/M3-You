@@ -13,6 +13,7 @@
             <listEntry value="9">@Strings.Theme9</listEntry>
             <listEntry value="10">@Strings.Theme10</listEntry>
             <listEntry value="11">@Strings.Theme11</listEntry>
+            <listEntry value="12">@Strings.Theme12</listEntry>
         </settingConfig>
     </setting>
 

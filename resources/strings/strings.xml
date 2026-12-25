@@ -8,8 +8,8 @@
     <string id="SettingHolidayEggs">Holiday Easter Eggs</string>
     <string id="SettingSlotTopArc">Top-Right Progress Bar</string>
     <string id="SettingSlotBottomWave">Bottom Wave Bar</string>
-    <string id="SettingSlotChipTop">Top-Right Chip</string>
-    <string id="SettingSlotChipMid">Mid-Right Chip</string>
+    <string id="SettingSlotChipTop">Top-Right Shape</string>
+    <string id="SettingSlotChipMid">Mid-Right Shape</string>
     <string id="SettingSlotChipBot">Bottom-Right Pill</string>
     <string id="SettingCalorieGoal">Daily Calorie Goal</string>
     <string id="SettingDualTimeOffset">Dual Time (UTC Offset)</string>
@@ -26,6 +26,7 @@
     <string id="Theme9">Caramel Peach</string>
     <string id="Theme10">Cool Graphite</string>
     <string id="Theme11">Warm Stone</string>
+    <string id="Theme12">Berry Berry Berry Good</string>
 
     <string id="DataBattery">Battery</string>
     <string id="DataSteps">Steps</string>
