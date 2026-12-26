@@ -91,6 +91,7 @@ M3-You/
 ├── manifest.xml                 # Connect IQ App 清單（v1.1.0）、目標機型、權限與語系設定
 ├── monkey.jungle                # 編譯與裝置資源覆蓋設定
 ├── README.md                    # 專案說明文件
+├── THIRD_PARTY_NOTICES.md       # 第三方字型版權與開源授權聲明
 ├── .gitignore                   # 排除編譯產物、開發者金鑰與暫存檔
 ├── source/                      # Monkey C 核心程式碼
 │   ├── MaterialUi3App.mc        # AppBase 入口、Complications 生命週期與 Menu2 設定掛載
@@ -119,5 +120,22 @@ M3-You/
     ├── gen_assets.py            # 生成 BMFont（Active / AOD / SDF Mask）與啟動圖示
     ├── render_preview.py        # 390×390 / 416×416 / 454×454 1:1 預覽圖與全 13 套主題 AOD OPR 檢測
     ├── gen_store_assets.py      # 產出全套 Connect IQ Store 上架圖片
-    └── fonts/                   # 字型生成用來源 TTF
+    └── fonts/                   # 字型生成用來源 TTF 與授權全文（OFL.txt）
 ```
+
+---
+
+## 字型授權與免責聲明（Font Licenses & Disclaimer）
+
+### 第三方開源字型授權
+本專案使用以下開源字型製作自訂 BMFont 點陣資源，並依 **SIL Open Font License 1.1 (OFL-1.1)** 條款隨本儲存庫與 `.iq` 套件提供授權宣告：
+
+- **Google Sans Flex**：`Copyright 2015 Google LLC. All Rights Reserved.` — SIL Open Font License 1.1
+- **Roboto**：`Copyright 2011 The Roboto Project Authors (https://github.com/googlefonts/roboto-classic)` — SIL Open Font License 1.1
+
+完整第三方字型清單與衍生資源說明請參閱 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)，SIL OFL 1.1 完整授權原文請參閱 [tools/fonts/OFL.txt](tools/fonts/OFL.txt)。
+
+### 商標與非官方聯名免責聲明
+「M3 You」為獨立開發，與 Google 或 Garmin 無任何隸屬關係，亦未獲得其背書。「Material Design」係 Google LLC 之商標；「Garmin」與「Connect IQ」係 Garmin Ltd. 或其子公司之商標。
+
+"M3 You" is independently developed and is not affiliated with or endorsed by Google or Garmin. "Material Design" is a trademark of Google LLC. "Garmin" and "Connect IQ" are trademarks of Garmin Ltd. or its subsidiaries.
