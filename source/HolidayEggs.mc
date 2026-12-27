@@ -137,6 +137,7 @@ module HolidayEggs {
                 }
             }
         } catch (ex) {
+            DebugLog.logCatch("egg", ex);
         }
         return NONE;
     }
@@ -211,6 +212,7 @@ module HolidayEggs {
                 return _activeHolidayData;
             }
         } catch (ex) {
+            DebugLog.logCatch("egg", ex);
         }
         return null;
     }
