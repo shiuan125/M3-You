@@ -1,0 +1,34 @@
+# Third-Party Licenses（第三方字型與授權清單）
+
+本文件盤點 **M3 You** 專案於 `resources*/fonts/` 衍生點陣字型資源與 `tools/` 開發腳本中實際使用之全部第三方字型，據實記錄其字型名稱、用途、來源與原授權條款（皆經直接讀取來源字型檔內嵌 `name` 表查證）。
+
+---
+
+## 一、隨儲存庫與 `.iq` 套件分發之第三方字型與衍生資源
+
+| 字型名稱 | 來源檔 / 取得來源 | 專案內用途與衍生資源 | 版權宣告 | 原授權條款 |
+| --- | --- | --- | --- | --- |
+| **Google Sans Flex** (`Google Sans Flex Rounded 72pt Black`, v5.000) | `tools/fonts/GoogleSansFlex-Bubble.ttf`（Google Fonts） | 由 `tools/gen_assets.py` 生成 `resources/fonts/`、`resources-round-416x416/fonts/`、`resources-round-454x454/fonts/` 內之 `time_digits`、`time_outline`、`time_mask`（`.fnt` / `_0.png`）；亦用於 `tools/gen_store_assets.py` Hero Banner 標題 | `Copyright 2015 Google LLC. All Rights Reserved.` | **SIL Open Font License 1.1 (OFL-1.1)**（全文見 [tools/fonts/OFL.txt](tools/fonts/OFL.txt)） |
+| **Roboto Bold** (`Roboto Bold`, v3.015; 2026) | `tools/fonts/Roboto-Bold.ttf`（Google Fonts `roboto-classic`） | 由 `tools/gen_assets.py` 生成 `resources/fonts/`、`resources-round-416x416/fonts/`、`resources-round-454x454/fonts/` 內之 `sec_digits`（`.fnt` / `_0.png`）；亦作為 `tools/gen_ui_font.py` 與 `tools/gen_store_assets.py` 之備援字型 | `Copyright 2011 The Roboto Project Authors (https://github.com/googlefonts/roboto-classic)` | **SIL Open Font License 1.1 (OFL-1.1)**（全文見 [tools/fonts/OFL.txt](tools/fonts/OFL.txt)） |
+| **Roboto Condensed Bold** (`Roboto Condensed Bold`, v2.000980; 2014) | Garmin Connect IQ SDK 字型快取（`RobotoCondensed-Bold.ttf`，未直接隨本儲存庫分發原始 TTF） | 由 `tools/gen_ui_font.py` 生成 `resources/fonts/` 與 `resources-round-454x454/fonts/` 內之 `ui_bold`、`ui_bold_sm`（`.fnt` / `_0.png`），用於弧形日期、進度條標籤與資料欄位數值 | `Font data copyright Google 2014` | **Apache License, Version 2.0 (Apache-2.0)**（<http://www.apache.org/licenses/LICENSE-2.0>） |
+
+> **註**：`resources/fonts/` 與 `resources-round-454x454/fonts/` 內之 `icons_md`、`icons_sm`（`.fnt` / `_0.png`）係由本專案 `tools/gen_icon_font.py` 以純程式幾何繪製而成，**未依賴任何第三方字型檔**，隨本專案原始碼一併採 GNU GPL-3.0 授權釋出。
+
+---
+
+## 二、僅供開發階段本機預覽與上架圖腳本使用之字型（未隨儲存庫或 `.iq` 分發）
+
+以下字型僅於開發者本機執行 `tools/render_preview.py` 或 `tools/gen_store_assets.py` 時動態探測載入，**不包含於本儲存庫亦不打包進 `.iq` 應用程式套件**：
+
+| 字型名稱 | 來源 | 用途 | 版權宣告 / 原授權條款 |
+| --- | --- | --- | --- |
+| **Bionic Bold** (`Bionici Bold`, v1.201) | Garmin Connect IQ SDK 字型快取（`Bionic_Bold.ttf`） | `tools/gen_store_assets.py` 模擬渲染弧形文字 | `Copyright (c) 2014 by Austen. All rights reserved.` — **SIL Open Font License 1.1 (OFL-1.1)**（<http://scripts.sil.org/OFL>） |
+| **Segoe UI / Segoe UI Bold** (`segoeui.ttf` / `segoeuib.ttf`) | Windows 作業系統內建 | `tools/render_preview.py` 與 `tools/gen_store_assets.py` 本機英文標籤與 UI 預覽 | Microsoft 專有系統字型（Proprietary, Windows OS 內建），僅限開發者本機預覽使用，未再散布 |
+| **Microsoft JhengHei / Bold** (`msjh.ttc` / `msjhbd.ttc`) | Windows 作業系統內建 | `tools/render_preview.py` 與 `tools/gen_store_assets.py` 本機正體中文預覽圖標題 | Microsoft / Monotype 專有系統字型（Proprietary, Windows OS 內建），僅限開發者本機預覽使用，未再散布 |
+| **跨平台備援系統字型**（macOS PingFang / SF / Helvetica Neue；Linux Noto Sans CJK / DejaVu Sans / Liberation Sans 等） | 各作業系統內建或本機套件安裝 | 非 Windows 環境執行預覽與上架圖腳本時之自動備援字型 | 依各作業系統或字型套件原授權條款，未隨本儲存庫分發 |
+
+---
+
+## 三、Garmin 裝置執行期內建系統字型
+
+本錶面在手錶端執行時，若未命中自訂 BMFont 或繪製系統選單（`WatchUi.Menu2`），係透過 Garmin Connect IQ SDK 呼叫手錶韌體內建字型（包含 `RobotoCondensedBold`、`BionicBold`、`RobotoRegular` 及系統點陣字型常數 `FONT_SMALL`、`FONT_TINY`、`FONT_XTINY`）。上述字型均為 Garmin 裝置韌體既有資源，**未隨本儲存庫或 `.iq` 套件打包或分發**。
