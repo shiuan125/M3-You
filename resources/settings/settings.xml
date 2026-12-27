@@ -15,6 +15,7 @@
             <listEntry value="11">@Strings.Theme11</listEntry>
             <listEntry value="12">@Strings.Theme12</listEntry>
             <listEntry value="13">@Strings.ThemeVioletGold</listEntry>
+            <listEntry value="14">@Strings.ThemeMochaCocoa</listEntry>
         </settingConfig>
     </setting>
 
@@ -141,6 +142,46 @@
     </setting>
 
     <setting propertyKey="@Properties.DualTimeOffset" title="@Strings.SettingDualTimeOffset">
-        <settingConfig type="numeric" min="-12" max="14"/>
+        <settingConfig type="list">
+            <listEntry value="-720">@Strings.TzM1200</listEntry>
+            <listEntry value="-660">@Strings.TzM1100</listEntry>
+            <listEntry value="-600">@Strings.TzM1000</listEntry>
+            <listEntry value="-570">@Strings.TzM0930</listEntry>
+            <listEntry value="-540">@Strings.TzM0900</listEntry>
+            <listEntry value="-480">@Strings.TzM0800</listEntry>
+            <listEntry value="-420">@Strings.TzM0700</listEntry>
+            <listEntry value="-360">@Strings.TzM0600</listEntry>
+            <listEntry value="-300">@Strings.TzM0500</listEntry>
+            <listEntry value="-240">@Strings.TzM0400</listEntry>
+            <listEntry value="-210">@Strings.TzM0330</listEntry>
+            <listEntry value="-180">@Strings.TzM0300</listEntry>
+            <listEntry value="-120">@Strings.TzM0200</listEntry>
+            <listEntry value="-60">@Strings.TzM0100</listEntry>
+            <listEntry value="0">@Strings.TzP0000</listEntry>
+            <listEntry value="60">@Strings.TzP0100</listEntry>
+            <listEntry value="120">@Strings.TzP0200</listEntry>
+            <listEntry value="180">@Strings.TzP0300</listEntry>
+            <listEntry value="210">@Strings.TzP0330</listEntry>
+            <listEntry value="240">@Strings.TzP0400</listEntry>
+            <listEntry value="270">@Strings.TzP0430</listEntry>
+            <listEntry value="300">@Strings.TzP0500</listEntry>
+            <listEntry value="330">@Strings.TzP0530</listEntry>
+            <listEntry value="345">@Strings.TzP0545</listEntry>
+            <listEntry value="360">@Strings.TzP0600</listEntry>
+            <listEntry value="390">@Strings.TzP0630</listEntry>
+            <listEntry value="420">@Strings.TzP0700</listEntry>
+            <listEntry value="480">@Strings.TzP0800</listEntry>
+            <listEntry value="525">@Strings.TzP0845</listEntry>
+            <listEntry value="540">@Strings.TzP0900</listEntry>
+            <listEntry value="570">@Strings.TzP0930</listEntry>
+            <listEntry value="600">@Strings.TzP1000</listEntry>
+            <listEntry value="630">@Strings.TzP1030</listEntry>
+            <listEntry value="660">@Strings.TzP1100</listEntry>
+            <listEntry value="720">@Strings.TzP1200</listEntry>
+            <listEntry value="765">@Strings.TzP1245</listEntry>
+            <listEntry value="780">@Strings.TzP1300</listEntry>
+            <listEntry value="825">@Strings.TzP1345</listEntry>
+            <listEntry value="840">@Strings.TzP1400</listEntry>
+        </settingConfig>
     </setting>
 </settings>

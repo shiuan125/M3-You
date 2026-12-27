@@ -28,6 +28,7 @@
     <string id="Theme11">Warm Stone</string>
     <string id="Theme12">Berry Berry Berry Good</string>
     <string id="ThemeVioletGold">Violet Gold</string>
+    <string id="ThemeMochaCocoa">Mocha Cocoa</string>
 
     <string id="DataBattery">Battery</string>
     <string id="DataSteps">Steps</string>
@@ -53,4 +54,44 @@
     <string id="DataRestingHr">Resting HR</string>
     <string id="DataVo2Max">VO2 Max</string>
     <string id="DataNone">Off / Blank</string>
+
+    <string id="TzM1200">UTC-12:00</string>
+    <string id="TzM1100">UTC-11:00</string>
+    <string id="TzM1000">UTC-10:00</string>
+    <string id="TzM0930">UTC-9:30</string>
+    <string id="TzM0900">UTC-9:00</string>
+    <string id="TzM0800">UTC-8:00</string>
+    <string id="TzM0700">UTC-7:00</string>
+    <string id="TzM0600">UTC-6:00</string>
+    <string id="TzM0500">UTC-5:00</string>
+    <string id="TzM0400">UTC-4:00</string>
+    <string id="TzM0330">UTC-3:30</string>
+    <string id="TzM0300">UTC-3:00</string>
+    <string id="TzM0200">UTC-2:00</string>
+    <string id="TzM0100">UTC-1:00</string>
+    <string id="TzP0000">UTC+0:00</string>
+    <string id="TzP0100">UTC+1:00</string>
+    <string id="TzP0200">UTC+2:00</string>
+    <string id="TzP0300">UTC+3:00</string>
+    <string id="TzP0330">UTC+3:30</string>
+    <string id="TzP0400">UTC+4:00</string>
+    <string id="TzP0430">UTC+4:30</string>
+    <string id="TzP0500">UTC+5:00</string>
+    <string id="TzP0530">UTC+5:30</string>
+    <string id="TzP0545">UTC+5:45</string>
+    <string id="TzP0600">UTC+6:00</string>
+    <string id="TzP0630">UTC+6:30</string>
+    <string id="TzP0700">UTC+7:00</string>
+    <string id="TzP0800">UTC+8:00</string>
+    <string id="TzP0845">UTC+8:45</string>
+    <string id="TzP0900">UTC+9:00</string>
+    <string id="TzP0930">UTC+9:30</string>
+    <string id="TzP1000">UTC+10:00</string>
+    <string id="TzP1030">UTC+10:30</string>
+    <string id="TzP1100">UTC+11:00</string>
+    <string id="TzP1200">UTC+12:00</string>
+    <string id="TzP1245">UTC+12:45</string>
+    <string id="TzP1300">UTC+13:00</string>
+    <string id="TzP1345">UTC+13:45</string>
+    <string id="TzP1400">UTC+14:00</string>
 </strings>
