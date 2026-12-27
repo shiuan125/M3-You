@@ -3,4 +3,6 @@
     <font id="TimeDigits" filename="time_digits.fnt" antialias="true"/>
     <font id="TimeMask" filename="time_mask.fnt" antialias="true"/>
     <font id="SecDigits" filename="sec_digits.fnt" antialias="true"/>
+    <font id="IconsMd" filename="icons_md.fnt" antialias="true"/>
+    <font id="IconsSm" filename="icons_sm.fnt" antialias="true"/>
 </fonts>

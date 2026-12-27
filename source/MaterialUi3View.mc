@@ -459,6 +459,11 @@ class MaterialUi3View extends WatchUi.WatchFace {
         _fontTime = WatchUi.loadResource(Rez.Fonts.TimeDigits) as WatchUi.FontResource;
         _fontTimeMask = WatchUi.loadResource(Rez.Fonts.TimeMask) as WatchUi.FontResource;
         _fontSec  = WatchUi.loadResource(Rez.Fonts.SecDigits) as WatchUi.FontResource;
+        FieldIcons.initFonts(
+            WatchUi.loadResource(Rez.Fonts.IconsMd) as WatchUi.FontResource,
+            WatchUi.loadResource(Rez.Fonts.IconsSm) as WatchUi.FontResource,
+            _w
+        );
 
         if (Graphics has :getVectorFont) {
             var widSize     = (_w * 0.061f + 0.5f).toNumber();
