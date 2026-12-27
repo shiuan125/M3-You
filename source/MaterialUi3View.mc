@@ -427,6 +427,9 @@ class MaterialUi3View extends WatchUi.WatchFace {
         } catch (ex) {
             _holidayEggsEnabled = true;
         }
+        if (!_holidayEggsEnabled) {
+            HolidayEggs.clearCache();
+        }
     }
 
     private function readNumberProperty(key as String, fallback as Number) as Number {

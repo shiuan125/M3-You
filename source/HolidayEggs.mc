@@ -3,6 +3,7 @@ import Toybox.Lang;
 import Toybox.Math;
 import Toybox.Time;
 import Toybox.Time.Gregorian;
+import Toybox.WatchUi;
 
 module HolidayEggs {
 
@@ -17,161 +18,56 @@ module HolidayEggs {
     const DOUBLETEN   = 8;
 
     const STICKER_WHITE = 0xF5F7FF;
-
-    // Cross-verified 2025-2040 Lunar festival Gregorian lookup tables (MMDD packed as m*100 + d)
-    // Index = year - 2025 (0..15)
     const LUNAR_BASE_YEAR = 2025;
-    const CNY_MMDD as Array<Number> = [
-        129, 217, 206, 126, 213, 203, 123, 211,
-        131, 219, 208, 128, 215, 204, 124, 212
-    ];
-    const DRAGONBOAT_MMDD as Array<Number> = [
-        531, 619, 609, 528, 616, 605, 624, 612,
-        601, 620, 610, 530, 618, 607, 527, 614
-    ];
-    const MIDAUTUMN_MMDD as Array<Number> = [
-        1006, 925, 915, 1003, 922, 912, 1001, 919,
-        908, 927, 916, 1004, 924, 913, 1002, 920
-    ];
 
-    // -------------------------------------------------------------------------
-    // Pre-allocated Static Normalized Geometry Tables (eliminate per-second GC)
-    // -------------------------------------------------------------------------
-    const SANTA_BRIM_XS as Array<Float> = [-0.74f, -0.26f, 0.24f, 0.72f];
-    const SANTA_BRIM_RS as Array<Float> = [0.30f, 0.34f, 0.34f, 0.30f];
-    const SANTA_OUTER_PTS as Array<[Float, Float]> = [
-        [-0.96f,  0.48f], [-0.64f, -0.44f], [-0.08f, -0.96f], [ 0.58f, -0.82f],
-        [ 1.04f, -0.24f], [ 0.86f,  0.22f], [ 0.88f,  0.54f]
-    ];
-    const SANTA_BODY_PTS as Array<[Float, Float]> = [
-        [-0.78f,  0.42f], [-0.50f, -0.34f], [-0.06f, -0.78f], [ 0.48f, -0.66f],
-        [ 0.92f, -0.14f], [ 0.66f, -0.02f], [ 0.40f, -0.20f], [ 0.72f,  0.42f]
-    ];
-    const SANTA_HI_PTS as Array<[Float, Float]> = [
-        [-0.46f,  0.22f], [-0.32f, -0.26f], [-0.02f, -0.62f],
-        [ 0.16f, -0.52f], [-0.08f, -0.10f], [-0.14f,  0.22f]
-    ];
-
-    // 8 precomputed New Year sun ray unit vectors (0, 45, 90, ..., 315 deg)
-    const SUN_RAY_COS as Array<Float> = [
-         1.0000f,  0.7071f,  0.0000f, -0.7071f,
-        -1.0000f, -0.7071f,  0.0000f,  0.7071f
-    ];
-    const SUN_RAY_SIN as Array<Float> = [
-         0.0000f,  0.7071f,  1.0000f,  0.7071f,
-         0.0000f, -0.7071f, -1.0000f, -0.7071f
-    ];
-
-    const GHOST_NORM_PTS as Array<[Float, Float]> = [
-        [ 0.00f, -0.82f], [ 0.44f, -0.74f], [ 0.70f, -0.42f], [ 0.74f,  0.04f],
-        [ 0.78f,  0.54f], [ 0.64f,  0.76f], [ 0.44f,  0.58f], [ 0.24f,  0.78f],
-        [ 0.00f,  0.60f], [-0.24f,  0.78f], [-0.44f,  0.58f], [-0.64f,  0.76f],
-        [-0.78f,  0.54f], [-0.74f,  0.04f], [-0.70f, -0.42f], [-0.44f, -0.74f]
-    ];
-
-    const EASTER_MINT_PTS as Array<[Float, Float]> = [
-        [-0.58f, -0.34f], [-0.28f, -0.44f], [ 0.00f, -0.34f], [ 0.28f, -0.44f], [ 0.58f, -0.34f],
-        [ 0.64f, -0.14f], [ 0.28f, -0.24f], [ 0.00f, -0.14f], [-0.28f, -0.24f], [-0.64f, -0.14f]
-    ];
-    const EASTER_PINK_PTS as Array<[Float, Float]> = [
-        [-0.70f, -0.02f], [ 0.70f, -0.02f], [ 0.68f,  0.28f], [-0.68f,  0.28f]
-    ];
-    const EASTER_LAV_PTS as Array<[Float, Float]> = [
-        [-0.64f,  0.40f], [ 0.64f,  0.40f], [ 0.50f,  0.64f], [-0.50f,  0.64f]
-    ];
-    const EASTER_DOT_XS as Array<Float> = [-0.36f, 0.00f, 0.36f];
-
-    const CNY_COUPLET_OUTER as Array<[Float, Float]> = [
-        [ 0.00f, -0.82f], [ 0.82f,  0.00f], [ 0.00f,  0.82f], [-0.82f,  0.00f]
-    ];
-    const CNY_COUPLET_RED as Array<[Float, Float]> = [
-        [ 0.00f, -0.66f], [ 0.66f,  0.00f], [ 0.00f,  0.66f], [-0.66f,  0.00f]
-    ];
-    const CNY_COUPLET_GOLD as Array<[Float, Float]> = [
-        [ 0.00f, -0.56f], [ 0.56f,  0.00f], [ 0.00f,  0.56f], [-0.56f,  0.00f]
-    ];
-    const CNY_COUPLET_IN as Array<[Float, Float]> = [
-        [ 0.00f, -0.47f], [ 0.47f,  0.00f], [ 0.00f,  0.47f], [-0.47f,  0.00f]
-    ];
-    const CNY_RI_OUTER as Array<[Float, Float]> = [
-        [-0.12f,  0.14f], [ 0.12f,  0.14f], [ 0.12f,  0.34f], [-0.12f,  0.34f]
-    ];
-    const CNY_RI_INNER as Array<[Float, Float]> = [
-        [-0.05f,  0.20f], [ 0.05f,  0.20f], [ 0.05f,  0.28f], [-0.05f,  0.28f]
-    ];
-    const CNY_FC_OUTER as Array<[Float, Float]> = [
-        [-0.54f, -0.74f], [ 0.54f, -0.74f], [ 0.54f,  0.90f], [-0.54f,  0.90f]
-    ];
-    const CNY_FC_DARK as Array<[Float, Float]> = [
-        [-0.44f, -0.62f], [ 0.44f, -0.62f], [ 0.44f,  0.78f], [-0.44f,  0.78f]
-    ];
-    const CNY_FC_BODY as Array<[Float, Float]> = [
-        [-0.37f, -0.57f], [ 0.37f, -0.57f], [ 0.37f,  0.73f], [-0.37f,  0.73f]
-    ];
-    const CNY_FC_HI as Array<[Float, Float]> = [
-        [-0.29f, -0.43f], [-0.09f, -0.43f], [-0.09f,  0.59f], [-0.29f,  0.59f]
-    ];
-    const CNY_FC_TOPBAND as Array<[Float, Float]> = [
-        [-0.40f, -0.55f], [ 0.40f, -0.55f], [ 0.40f, -0.35f], [-0.40f, -0.35f]
-    ];
-    const CNY_FC_BOTBAND as Array<[Float, Float]> = [
-        [-0.40f,  0.51f], [ 0.40f,  0.51f], [ 0.40f,  0.71f], [-0.40f,  0.71f]
-    ];
-    const CNY_FC_DIAMOND as Array<[Float, Float]> = [
-        [ 0.00f, -0.14f], [ 0.21f,  0.08f], [ 0.00f,  0.30f], [-0.21f,  0.08f]
-    ];
-
-    const ZONGZI_FOLD_PTS as Array<[Float, Float]> = [
-        [-0.14f, -0.60f], [ 0.18f, -0.58f], [ 0.62f, -0.02f],
-        [ 0.94f,  0.46f], [ 0.72f,  0.60f], [ 0.10f,  0.60f],
-        [-0.28f,  0.04f]
-    ];
-
-    const RABBIT_EAR1_PTS as Array<[Float, Float]> = [
-        [-0.22f, -0.14f], [-0.18f, -0.56f], [-0.06f, -0.56f], [-0.08f, -0.14f]
-    ];
-    const RABBIT_EAR2_PTS as Array<[Float, Float]> = [
-        [-0.08f, -0.14f], [ 0.04f, -0.52f], [ 0.16f, -0.48f], [ 0.04f, -0.10f]
-    ];
-
-    const FLAG_OUTER_PTS as Array<[Float, Float]> = [
-        [-1.02f, -0.82f], [ 1.12f, -0.82f], [ 1.12f,  0.66f],
-        [-0.66f,  0.66f], [-0.66f,  0.98f], [-1.02f,  0.98f]
-    ];
-    const FLAG_RED_PTS as Array<[Float, Float]> = [
-        [-0.78f, -0.66f], [ 0.96f, -0.66f], [ 0.96f,  0.50f], [-0.78f,  0.50f]
-    ];
-    const FLAG_BLUE_PTS as Array<[Float, Float]> = [
-        [-0.78f, -0.66f], [ 0.09f, -0.66f], [ 0.09f, -0.08f], [-0.78f, -0.08f]
-    ];
-
-    // Lazy one-time caches for generated parametric contours & star unit directions
-    var _eggNormCache as Array<[Float, Float]> or Null = null;
-    var _zongziTriCache as Array<[Float, Float]> or Null = null;
-    var _starDirs4 as Array<[Float, Float]> or Null = null;
-    var _starDirs6 as Array<[Float, Float]> or Null = null;
-    var _starDirs12 as Array<[Float, Float]> or Null = null;
-
-    // Daily cache to avoid recomputing holiday logic every second
-    var _cachedYear as Number    = -1;
-    var _cachedMonth as Number   = -1;
-    var _cachedDay as Number     = -1;
+    // Daily date cache: detect holiday at most once per calendar day
+    var _cachedDayKey as Number  = -1;
     var _cachedHoliday as Number = NONE;
+
+    // Lazy single-holiday geometry cache (null on non-holidays or when disabled -> 0 Heap)
+    var _activeHolidayId as Number = NONE;
+    var _activeHolidayData as Array or Null = null;
+
+    // Lazy one-time caches for generated parametric contours & star unit directions (cleared on clearCache)
+    var _eggNormCache as Array<Numeric> or Null = null;
+    var _zongziTriCache as Array<Numeric> or Null = null;
+    var _starDirs4 as Array<Float> or Null = null;
+    var _starDirs6 as Array<Float> or Null = null;
+    var _starDirs12 as Array<Float> or Null = null;
+
+    // Release all cached holiday geometry & parametric contours immediately
+    function clearCache() as Void {
+        if (_activeHolidayData == null && _activeHolidayId == NONE &&
+            _eggNormCache == null && _zongziTriCache == null &&
+            _starDirs4 == null && _starDirs6 == null && _starDirs12 == null) {
+            return;
+        }
+        _activeHolidayId = NONE;
+        _activeHolidayData = null;
+        _eggNormCache = null;
+        _zongziTriCache = null;
+        _starDirs4 = null;
+        _starDirs6 = null;
+        _starDirs12 = null;
+    }
 
     function getTodayHoliday() as Number {
         var now = Gregorian.info(Time.now(), Time.FORMAT_SHORT);
         var y = now.year as Number;
         var m = now.month as Number;
         var d = now.day as Number;
+        var dayKey = y * 10000 + m * 100 + d;
 
-        if (y == _cachedYear && m == _cachedMonth && d == _cachedDay) {
+        if (dayKey == _cachedDayKey) {
             return _cachedHoliday;
         }
-        _cachedYear = y;
-        _cachedMonth = m;
-        _cachedDay = d;
-        _cachedHoliday = detectHoliday(y, m, d);
-        return _cachedHoliday;
+        _cachedDayKey = dayKey;
+        var nextHoliday = detectHoliday(y, m, d);
+        _cachedHoliday = nextHoliday;
+        if (nextHoliday != _activeHolidayId) {
+            clearCache();
+        }
+        return nextHoliday;
     }
 
     function detectHoliday(year as Number, month as Number, day as Number) as Number {
@@ -190,34 +86,57 @@ module HolidayEggs {
         if (month == 10 && (day == 30 || day == 31)) {
             return HALLOWEEN;
         }
-        // 4. Lunar New Year: Eve through Day 5 (6 days: [CNY - 1 .. CNY + 4] using exact JDN)
-        var todayJdn = toJdn(year, month, day);
-        for (var dy = 0; dy <= 1; dy++) {
-            var idx = (year + dy) - LUNAR_BASE_YEAR;
-            if (idx >= 0 && idx < CNY_MMDD.size()) {
-                var mmdd = CNY_MMDD[idx];
-                var cnyJdn = toJdn(year + dy, mmdd / 100, mmdd % 100);
-                var diff = todayJdn - cnyJdn;
-                if (diff >= -1 && diff <= 4) {
-                    return CNY;
-                }
-            }
+        // 4. Lunar festivals (loaded transiently once per day, never retained in RAM)
+        var lunarHoliday = detectLunarHoliday(year, month, day);
+        if (lunarHoliday != NONE) {
+            return lunarHoliday;
         }
-        // 5. Dragon Boat Festival (5th day of 5th lunar month) & Mid-Autumn Festival (15th of 8th)
-        var lIdx = year - LUNAR_BASE_YEAR;
-        if (lIdx >= 0 && lIdx < DRAGONBOAT_MMDD.size()) {
-            var md = month * 100 + day;
-            if (md == DRAGONBOAT_MMDD[lIdx]) {
-                return DRAGONBOAT;
-            }
-            if (md == MIDAUTUMN_MMDD[lIdx]) {
-                return MIDAUTUMN;
-            }
-        }
-        // 6. Easter Sunday (Meeus/Jones/Butcher Gregorian algorithm)
+        // 5. Easter Sunday (Meeus/Jones/Butcher Gregorian algorithm)
         var easter = computeEaster(year);
         if (month == easter[0] && day == easter[1]) {
             return EASTER;
+        }
+        return NONE;
+    }
+
+    function detectLunarHoliday(year as Number, month as Number, day as Number) as Number {
+        var lIdx = year - LUNAR_BASE_YEAR;
+        if (lIdx < -1 || lIdx > 15) {
+            return NONE;
+        }
+        try {
+            var raw = WatchUi.loadResource(Rez.JsonData.HolidayLunar);
+            if (!(raw instanceof Array)) {
+                return NONE;
+            }
+            var tables = raw as Array;
+            var cnyArr = getNumArray(tables, 0, 1);
+            if (cnyArr != null) {
+                var todayJdn = toJdn(year, month, day);
+                for (var dy = 0; dy <= 1; dy++) {
+                    var idx = (year + dy) - LUNAR_BASE_YEAR;
+                    if (idx >= 0 && idx < cnyArr.size()) {
+                        var mmdd = cnyArr[idx].toNumber();
+                        var cnyJdn = toJdn(year + dy, mmdd / 100, mmdd % 100);
+                        var diff = todayJdn - cnyJdn;
+                        if (diff >= -1 && diff <= 4) {
+                            return CNY;
+                        }
+                    }
+                }
+            }
+            if (lIdx >= 0) {
+                var md = month * 100 + day;
+                var dbArr = getNumArray(tables, 1, lIdx + 1);
+                if (dbArr != null && md == dbArr[lIdx].toNumber()) {
+                    return DRAGONBOAT;
+                }
+                var maArr = getNumArray(tables, 2, lIdx + 1);
+                if (maArr != null && md == maArr[lIdx].toNumber()) {
+                    return MIDAUTUMN;
+                }
+            }
+        } catch (ex) {
         }
         return NONE;
     }
@@ -254,26 +173,87 @@ module HolidayEggs {
         return (holiday == NEWYEAR || holiday == HALLOWEEN);
     }
 
+    // Lazy load single holiday JSON resource once per active holiday and cache it
+    function ensureHolidayData(holiday as Number) as Array or Null {
+        if (holiday == NONE) {
+            return null;
+        }
+        if (_activeHolidayId == holiday && _activeHolidayData != null) {
+            return _activeHolidayData;
+        }
+        clearCache();
+        var resId = null;
+        if (holiday == XMAS) {
+            resId = Rez.JsonData.HolidayXmas;
+        } else if (holiday == NEWYEAR) {
+            resId = Rez.JsonData.HolidayNewYear;
+        } else if (holiday == HALLOWEEN) {
+            resId = Rez.JsonData.HolidayHalloween;
+        } else if (holiday == EASTER) {
+            resId = Rez.JsonData.HolidayEaster;
+        } else if (holiday == CNY) {
+            resId = Rez.JsonData.HolidayCny;
+        } else if (holiday == DRAGONBOAT) {
+            resId = Rez.JsonData.HolidayDragonBoat;
+        } else if (holiday == MIDAUTUMN) {
+            resId = Rez.JsonData.HolidayMidAutumn;
+        } else if (holiday == DOUBLETEN) {
+            resId = Rez.JsonData.HolidayDoubleTen;
+        }
+        if (resId == null) {
+            return null;
+        }
+        try {
+            var raw = WatchUi.loadResource(resId);
+            if (raw instanceof Array) {
+                _activeHolidayId = holiday;
+                _activeHolidayData = raw as Array;
+                return _activeHolidayData;
+            }
+        } catch (ex) {
+        }
+        return null;
+    }
+
+    function getNumArray(data as Array, idx as Number, minLen as Number) as Array<Numeric> or Null {
+        if (idx < 0 || idx >= data.size()) {
+            return null;
+        }
+        var item = data[idx];
+        if (!(item instanceof Array)) {
+            return null;
+        }
+        var arr = item as Array<Numeric>;
+        if (arr.size() < minLen) {
+            return null;
+        }
+        return arr;
+    }
+
     // -------------------------------------------------------------------------
     // Sticker-Style Vector Easter Egg Renderers (with white #F5F7FF sticker border)
     // -------------------------------------------------------------------------
     function drawEgg(dc as Graphics.Dc, holiday as Number, cx as Float, cy as Float, sz as Float) as Void {
+        var data = ensureHolidayData(holiday);
+        if (data == null) {
+            return;
+        }
         if (holiday == XMAS) {
-            drawSantaHat(dc, cx, cy, sz);
+            drawSantaHat(dc, data, cx, cy, sz);
         } else if (holiday == NEWYEAR) {
-            drawNewYearSun(dc, cx, cy, sz);
+            drawNewYearSun(dc, data, cx, cy, sz);
         } else if (holiday == HALLOWEEN) {
-            drawHalloweenGhost(dc, cx, cy, sz);
+            drawHalloweenGhost(dc, data, cx, cy, sz);
         } else if (holiday == EASTER) {
-            drawEasterEgg(dc, cx, cy, sz);
+            drawEasterEgg(dc, data, cx, cy, sz);
         } else if (holiday == CNY) {
-            drawCnyFirecracker(dc, cx, cy, sz);
+            drawCnyFirecracker(dc, data, cx, cy, sz);
         } else if (holiday == DRAGONBOAT) {
-            drawDragonBoatZongzi(dc, cx, cy, sz);
+            drawDragonBoatZongzi(dc, data, cx, cy, sz);
         } else if (holiday == MIDAUTUMN) {
-            drawMidAutumnMoon(dc, cx, cy, sz);
+            drawMidAutumnMoon(dc, data, cx, cy, sz);
         } else if (holiday == DOUBLETEN) {
-            drawDoubleTenFlag(dc, cx, cy, sz);
+            drawDoubleTenFlag(dc, data, cx, cy, sz);
         }
     }
 
@@ -283,13 +263,14 @@ module HolidayEggs {
         sz as Float,
         ca as Float,
         sa as Float,
-        pts as Array<[Float, Float]>
+        pts as Array<Numeric>
     ) as Array<[Numeric, Numeric]> {
-        var n = pts.size();
+        var n = pts.size() / 2;
         var out = new Array<[Numeric, Numeric]>[n];
         for (var i = 0; i < n; i++) {
-            var lx = pts[i][0] * sz;
-            var ly = pts[i][1] * sz;
+            var idx = i * 2;
+            var lx = pts[idx].toFloat() * sz;
+            var ly = pts[idx + 1].toFloat() * sz;
             out[i] = [
                 (cx + lx * ca - ly * sa + 0.5f).toNumber(),
                 (cy + lx * sa + ly * ca + 0.5f).toNumber()
@@ -306,7 +287,16 @@ module HolidayEggs {
     }
 
     // 1. Christmas: Tilted Red & White Santa Hat with fluffy brim & dangling pom-pom
-    function drawSantaHat(dc as Graphics.Dc, cx as Float, cy as Float, sz as Float) as Void {
+    function drawSantaHat(dc as Graphics.Dc, data as Array, cx as Float, cy as Float, sz as Float) as Void {
+        var brimXs   = getNumArray(data, 0, 4);
+        var brimRs   = getNumArray(data, 1, 4);
+        var outerPts = getNumArray(data, 2, 6);
+        var bodyPts  = getNumArray(data, 3, 6);
+        var hiPts    = getNumArray(data, 4, 6);
+        if (brimXs == null || brimRs == null || outerPts == null || bodyPts == null || hiPts == null) {
+            return;
+        }
+
         var rad = Math.toRadians(24.0f);
         var ca = Math.cos(rad).toFloat();
         var sa = Math.sin(rad).toFloat();
@@ -315,41 +305,47 @@ module HolidayEggs {
         // Precompute the 4 brim centers once instead of 3 times
         var brimPts = new Array<[Number, Number]>[4];
         for (var i = 0; i < 4; i++) {
-            brimPts[i] = rotPtCS(cx, cy, sz, ca, sa, SANTA_BRIM_XS[i], 0.44f);
+            brimPts[i] = rotPtCS(cx, cy, sz, ca, sa, brimXs[i].toFloat(), 0.44f);
         }
 
         // White sticker backing
         dc.setColor(STICKER_WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.fillPolygon(rotPolyCS(cx, cy, sz, ca, sa, SANTA_OUTER_PTS));
+        dc.fillPolygon(rotPolyCS(cx, cy, sz, ca, sa, outerPts));
         for (var i = 0; i < 4; i++) {
-            dc.fillCircle(brimPts[i][0], brimPts[i][1], ((SANTA_BRIM_RS[i] + 0.16f) * sz + 0.5f).toNumber());
+            dc.fillCircle(brimPts[i][0], brimPts[i][1], ((brimRs[i].toFloat() + 0.16f) * sz + 0.5f).toNumber());
         }
         dc.fillCircle(pomPt[0], pomPt[1], (0.40f * sz + 0.5f).toNumber());
 
         // Red hat body (rich crimson + highlight facet)
         dc.setColor(0xE53935, Graphics.COLOR_TRANSPARENT);
-        dc.fillPolygon(rotPolyCS(cx, cy, sz, ca, sa, SANTA_BODY_PTS));
+        dc.fillPolygon(rotPolyCS(cx, cy, sz, ca, sa, bodyPts));
 
         dc.setColor(0xFF6659, Graphics.COLOR_TRANSPARENT);
-        dc.fillPolygon(rotPolyCS(cx, cy, sz, ca, sa, SANTA_HI_PTS));
+        dc.fillPolygon(rotPolyCS(cx, cy, sz, ca, sa, hiPts));
 
         // Subtle cool-gray shadow under white fur brim & pom-pom for crisp separation
         dc.setColor(0xC8D0E0, Graphics.COLOR_TRANSPARENT);
         for (var i = 0; i < 4; i++) {
-            dc.fillCircle(brimPts[i][0], brimPts[i][1], ((SANTA_BRIM_RS[i] + 0.05f) * sz + 0.5f).toNumber());
+            dc.fillCircle(brimPts[i][0], brimPts[i][1], ((brimRs[i].toFloat() + 0.05f) * sz + 0.5f).toNumber());
         }
         dc.fillCircle(pomPt[0], pomPt[1], (0.29f * sz + 0.5f).toNumber());
 
         // Pure white fluffy brim & dangling pom-pom
         dc.setColor(0xFFFFFF, Graphics.COLOR_TRANSPARENT);
         for (var i = 0; i < 4; i++) {
-            dc.fillCircle(brimPts[i][0], brimPts[i][1], (SANTA_BRIM_RS[i] * sz + 0.5f).toNumber());
+            dc.fillCircle(brimPts[i][0], brimPts[i][1], (brimRs[i].toFloat() * sz + 0.5f).toNumber());
         }
         dc.fillCircle(pomPt[0], pomPt[1], (0.24f * sz + 0.5f).toNumber());
     }
 
     // 2. New Year's Day: Cute Warm Orange-Gold Rising Sun (precomputed ray directions)
-    function drawNewYearSun(dc as Graphics.Dc, cx as Float, cy as Float, sz as Float) as Void {
+    function drawNewYearSun(dc as Graphics.Dc, data as Array, cx as Float, cy as Float, sz as Float) as Void {
+        var rayCos = getNumArray(data, 0, 8);
+        var raySin = getNumArray(data, 1, 8);
+        if (rayCos == null || raySin == null) {
+            return;
+        }
+
         var icx = cx.toNumber();
         var icy = cy.toNumber();
 
@@ -359,8 +355,8 @@ module HolidayEggs {
         var rayBackR = (0.28f * sz + 0.5f).toNumber();
         if (rayBackR < 3) { rayBackR = 3; }
         for (var i = 0; i < 8; i++) {
-            var rx = (cx + 0.86f * sz * SUN_RAY_COS[i] + 0.5f).toNumber();
-            var ry = (cy + 0.86f * sz * SUN_RAY_SIN[i] + 0.5f).toNumber();
+            var rx = (cx + 0.86f * sz * rayCos[i].toFloat() + 0.5f).toNumber();
+            var ry = (cy + 0.86f * sz * raySin[i].toFloat() + 0.5f).toNumber();
             dc.fillCircle(rx, ry, rayBackR);
         }
 
@@ -371,8 +367,8 @@ module HolidayEggs {
         dc.setColor(0xFF9800, Graphics.COLOR_TRANSPARENT);
         dc.setPenWidth(rayPen);
         for (var i = 0; i < 8; i++) {
-            var ca = SUN_RAY_COS[i];
-            var sa = SUN_RAY_SIN[i];
+            var ca = rayCos[i].toFloat();
+            var sa = raySin[i].toFloat();
             var rOut = ((i % 2) == 0) ? 0.86f : 0.78f;
             var x0 = (cx + 0.50f * sz * ca + 0.5f).toNumber();
             var y0 = (cy + 0.50f * sz * sa + 0.5f).toNumber();
@@ -392,22 +388,27 @@ module HolidayEggs {
     }
 
     // 3. Halloween: Cute Chubby Little Ghost peeking from behind hour digit (24 deg tilt, face fully clear)
-    function drawHalloweenGhost(dc as Graphics.Dc, cx as Float, cy as Float, sz as Float) as Void {
+    function drawHalloweenGhost(dc as Graphics.Dc, data as Array, cx as Float, cy as Float, sz as Float) as Void {
+        var ghostPts = getNumArray(data, 0, 6);
+        if (ghostPts == null) {
+            return;
+        }
+
         var rad = Math.toRadians(24.0f);
         var ca = Math.cos(rad).toFloat();
         var sa = Math.sin(rad).toFloat();
 
         // White sticker outer border
         dc.setColor(STICKER_WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.fillPolygon(rotPolyCS(cx, cy, sz * 1.24f, ca, sa, GHOST_NORM_PTS));
+        dc.fillPolygon(rotPolyCS(cx, cy, sz * 1.24f, ca, sa, ghostPts));
 
         // Crisp dark purple-slate outline so white ghost pops cleanly on both sticker edge & digits
         dc.setColor(0x2B263D, Graphics.COLOR_TRANSPARENT);
-        dc.fillPolygon(rotPolyCS(cx, cy, sz * 1.07f, ca, sa, GHOST_NORM_PTS));
+        dc.fillPolygon(rotPolyCS(cx, cy, sz * 1.07f, ca, sa, ghostPts));
 
         // Pure white chubby ghost body
         dc.setColor(0xFFFFFF, Graphics.COLOR_TRANSPARENT);
-        dc.fillPolygon(rotPolyCS(cx, cy, sz * 0.94f, ca, sa, GHOST_NORM_PTS));
+        dc.fillPolygon(rotPolyCS(cx, cy, sz * 0.94f, ca, sa, ghostPts));
 
         // Rosy blush cheeks (placed high enough to remain 100% clear across all digits 0-9)
         dc.setColor(0xFF8FA3, Graphics.COLOR_TRANSPARENT);
@@ -434,7 +435,15 @@ module HolidayEggs {
     }
 
     // 4. Easter: Pastel Striped & Polka-Dot Easter Egg
-    function drawEasterEgg(dc as Graphics.Dc, cx as Float, cy as Float, sz as Float) as Void {
+    function drawEasterEgg(dc as Graphics.Dc, data as Array, cx as Float, cy as Float, sz as Float) as Void {
+        var mintPts = getNumArray(data, 0, 6);
+        var pinkPts = getNumArray(data, 1, 6);
+        var lavPts  = getNumArray(data, 2, 6);
+        var dotXs   = getNumArray(data, 3, 3);
+        if (mintPts == null || pinkPts == null || lavPts == null || dotXs == null) {
+            return;
+        }
+
         var rad = Math.toRadians(18.0f);
         var ca = Math.cos(rad).toFloat();
         var sa = Math.sin(rad).toFloat();
@@ -451,22 +460,22 @@ module HolidayEggs {
 
         // Upper mint pastel wavy band
         dc.setColor(0x80CBC4, Graphics.COLOR_TRANSPARENT);
-        dc.fillPolygon(rotPolyCS(cx, cy, innerSz, ca, sa, EASTER_MINT_PTS));
+        dc.fillPolygon(rotPolyCS(cx, cy, innerSz, ca, sa, mintPts));
 
         // Center pink pastel stripe
         dc.setColor(0xF48FB1, Graphics.COLOR_TRANSPARENT);
-        dc.fillPolygon(rotPolyCS(cx, cy, innerSz, ca, sa, EASTER_PINK_PTS));
+        dc.fillPolygon(rotPolyCS(cx, cy, innerSz, ca, sa, pinkPts));
 
         // Lower lavender pastel band
         dc.setColor(0xB39DDB, Graphics.COLOR_TRANSPARENT);
-        dc.fillPolygon(rotPolyCS(cx, cy, innerSz, ca, sa, EASTER_LAV_PTS));
+        dc.fillPolygon(rotPolyCS(cx, cy, innerSz, ca, sa, lavPts));
 
         // Cute white polka dots across the pink center band
         dc.setColor(0xFFFDF5, Graphics.COLOR_TRANSPARENT);
         var dotR = (0.095f * sz + 0.5f).toNumber();
         if (dotR < 2) { dotR = 2; }
         for (var i = 0; i < 3; i++) {
-            var dp = rotPtCS(cx, cy, innerSz, ca, sa, EASTER_DOT_XS[i], 0.13f);
+            var dp = rotPtCS(cx, cy, innerSz, ca, sa, dotXs[i].toFloat(), 0.13f);
             dc.fillCircle(dp[0], dp[1], dotR);
         }
 
@@ -475,13 +484,13 @@ module HolidayEggs {
         dc.fillCircle(hi[0], hi[1], (0.09f * sz + 0.5f).toNumber());
     }
 
-    function getEggNormPts() as Array<[Float, Float]> {
+    function getEggNormPts() as Array<Numeric> {
         var cached = _eggNormCache;
         if (cached != null) {
             return cached;
         }
         var n = 24;
-        var pts = new Array<[Float, Float]>[n];
+        var pts = new Array<Numeric>[n * 2];
         for (var i = 0; i < n; i++) {
             var th = (2.0 * Math.PI * i) / n;
             var sinT = Math.sin(th);
@@ -489,14 +498,34 @@ module HolidayEggs {
             // Narrower upper crown (sinT < 0), fuller lower base (sinT > 0)
             var rx = 0.72f * (1.0f + 0.14f * sinT);
             var ry = 0.92f;
-            pts[i] = [(rx * cosT).toFloat(), (ry * sinT).toFloat()];
+            pts[i * 2]     = (rx * cosT).toFloat();
+            pts[i * 2 + 1] = (ry * sinT).toFloat();
         }
         _eggNormCache = pts;
         return pts;
     }
 
     // 5. Lunar New Year (Eve to Day 5): Red/Gold Diamond Spring Couplet + Festive Firecracker Combo
-    function drawCnyFirecracker(dc as Graphics.Dc, cx as Float, cy as Float, sz as Float) as Void {
+    function drawCnyFirecracker(dc as Graphics.Dc, data as Array, cx as Float, cy as Float, sz as Float) as Void {
+        var coupletOuter = getNumArray(data, 0, 6);
+        var coupletRed   = getNumArray(data, 1, 6);
+        var coupletGold  = getNumArray(data, 2, 6);
+        var coupletIn    = getNumArray(data, 3, 6);
+        var riOuter      = getNumArray(data, 4, 6);
+        var riInner      = getNumArray(data, 5, 6);
+        var fcOuter      = getNumArray(data, 6, 6);
+        var fcDark       = getNumArray(data, 7, 6);
+        var fcBody       = getNumArray(data, 8, 6);
+        var fcHi         = getNumArray(data, 9, 6);
+        var fcTopBand    = getNumArray(data, 10, 6);
+        var fcBotBand    = getNumArray(data, 11, 6);
+        var fcDiamond    = getNumArray(data, 12, 6);
+        if (coupletOuter == null || coupletRed == null || coupletGold == null || coupletIn == null ||
+            riOuter == null || riInner == null || fcOuter == null || fcDark == null ||
+            fcBody == null || fcHi == null || fcTopBand == null || fcBotBand == null || fcDiamond == null) {
+            return;
+        }
+
         // Left-lower tilted diamond Spring Couplet ("春") + Right-upper tilted Firecracker with spark
         var cCx = cx - 0.46f * sz;
         var cCy = cy + 0.08f * sz;
@@ -514,17 +543,17 @@ module HolidayEggs {
 
         // Unified white sticker backing covering both Couplet and Firecracker
         dc.setColor(STICKER_WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.fillPolygon(rotPolyCS(cCx, cCy, sz, cCa, cSa, CNY_COUPLET_OUTER));
-        dc.fillPolygon(rotPolyCS(fCx, fCy, fSz, fCa, fSa, CNY_FC_OUTER));
+        dc.fillPolygon(rotPolyCS(cCx, cCy, sz, cCa, cSa, coupletOuter));
+        dc.fillPolygon(rotPolyCS(fCx, fCy, fSz, fCa, fSa, fcOuter));
         dc.fillCircle(sparkPt[0], sparkPt[1], (0.42f * fSz + 0.5f).toNumber());
 
         // --- A. Diamond Spring Couplet (Red #D92626 + Gold border #FFD54F + stylized "春") ---
         dc.setColor(0xD92626, Graphics.COLOR_TRANSPARENT);
-        dc.fillPolygon(rotPolyCS(cCx, cCy, sz, cCa, cSa, CNY_COUPLET_RED));
+        dc.fillPolygon(rotPolyCS(cCx, cCy, sz, cCa, cSa, coupletRed));
         dc.setColor(0xFFD54F, Graphics.COLOR_TRANSPARENT);
-        dc.fillPolygon(rotPolyCS(cCx, cCy, sz, cCa, cSa, CNY_COUPLET_GOLD));
+        dc.fillPolygon(rotPolyCS(cCx, cCy, sz, cCa, cSa, coupletGold));
         dc.setColor(0xD92626, Graphics.COLOR_TRANSPARENT);
-        dc.fillPolygon(rotPolyCS(cCx, cCy, sz, cCa, cSa, CNY_COUPLET_IN));
+        dc.fillPolygon(rotPolyCS(cCx, cCy, sz, cCa, cSa, coupletIn));
 
         // Stylized golden "春" calligraphy strokes (3 horizontals + sweeping left/right + bottom "日")
         dc.setColor(0xFFD54F, Graphics.COLOR_TRANSPARENT);
@@ -546,21 +575,21 @@ module HolidayEggs {
         dc.drawLine(s3a[0], s3a[1], s3b[0], s3b[1]);
         dc.drawLine(pTop[0], pTop[1], pL[0], pL[1]);
         dc.drawLine(pMid[0], pMid[1], pR[0], pR[1]);
-        dc.fillPolygon(rotPolyCS(cCx, cCy, sz, cCa, cSa, CNY_RI_OUTER));
+        dc.fillPolygon(rotPolyCS(cCx, cCy, sz, cCa, cSa, riOuter));
         dc.setColor(0xD92626, Graphics.COLOR_TRANSPARENT);
-        dc.fillPolygon(rotPolyCS(cCx, cCy, sz, cCa, cSa, CNY_RI_INNER));
+        dc.fillPolygon(rotPolyCS(cCx, cCy, sz, cCa, cSa, riInner));
 
         // --- B. Festive Red & Gold Firecracker slightly overlapping Couplet right edge ---
         dc.setColor(0xB71C1C, Graphics.COLOR_TRANSPARENT);
-        dc.fillPolygon(rotPolyCS(fCx, fCy, fSz, fCa, fSa, CNY_FC_DARK));
+        dc.fillPolygon(rotPolyCS(fCx, fCy, fSz, fCa, fSa, fcDark));
         dc.setColor(0xE53935, Graphics.COLOR_TRANSPARENT);
-        dc.fillPolygon(rotPolyCS(fCx, fCy, fSz, fCa, fSa, CNY_FC_BODY));
+        dc.fillPolygon(rotPolyCS(fCx, fCy, fSz, fCa, fSa, fcBody));
         dc.setColor(0xFF6659, Graphics.COLOR_TRANSPARENT);
-        dc.fillPolygon(rotPolyCS(fCx, fCy, fSz, fCa, fSa, CNY_FC_HI));
+        dc.fillPolygon(rotPolyCS(fCx, fCy, fSz, fCa, fSa, fcHi));
         dc.setColor(0xFFD54F, Graphics.COLOR_TRANSPARENT);
-        dc.fillPolygon(rotPolyCS(fCx, fCy, fSz, fCa, fSa, CNY_FC_TOPBAND));
-        dc.fillPolygon(rotPolyCS(fCx, fCy, fSz, fCa, fSa, CNY_FC_BOTBAND));
-        dc.fillPolygon(rotPolyCS(fCx, fCy, fSz, fCa, fSa, CNY_FC_DIAMOND));
+        dc.fillPolygon(rotPolyCS(fCx, fCy, fSz, fCa, fSa, fcTopBand));
+        dc.fillPolygon(rotPolyCS(fCx, fCy, fSz, fCa, fSa, fcBotBand));
+        dc.fillPolygon(rotPolyCS(fCx, fCy, fSz, fCa, fSa, fcDiamond));
 
         // Fuse wire + golden starburst spark
         var f0 = rotPtCS(fCx, fCy, fSz, fCa, fSa, 0.00f, -0.57f);
@@ -580,7 +609,12 @@ module HolidayEggs {
     }
 
     // 6. Dragon Boat Festival: Plump Traditional Taiwanese Bamboo-Leaf Zongzi (wide & squat, hemp twine + knot tails)
-    function drawDragonBoatZongzi(dc as Graphics.Dc, cx as Float, cy as Float, sz as Float) as Void {
+    function drawDragonBoatZongzi(dc as Graphics.Dc, data as Array, cx as Float, cy as Float, sz as Float) as Void {
+        var foldPts = getNumArray(data, 0, 6);
+        if (foldPts == null) {
+            return;
+        }
+
         var rad = Math.toRadians(12.0f);
         var ca = Math.cos(rad).toFloat();
         var sa = Math.sin(rad).toFloat();
@@ -601,7 +635,7 @@ module HolidayEggs {
 
         // Overlapping diagonal lighter bamboo-leaf fold (#679652) across upper-left to bottom-right
         dc.setColor(0x679652, Graphics.COLOR_TRANSPARENT);
-        dc.fillPolygon(rotPolyCS(cx, cy, innerSz, ca, sa, ZONGZI_FOLD_PTS));
+        dc.fillPolygon(rotPolyCS(cx, cy, innerSz, ca, sa, foldPts));
 
         // Soft dark-green leaf fold shadow seam (#2F4F26)
         var seam0 = rotPtCS(cx, cy, innerSz, ca, sa, -0.26f, -0.28f);
@@ -649,7 +683,7 @@ module HolidayEggs {
         dc.fillCircle(knotPt[0], knotPt[1], (0.11f * sz + 0.5f).toNumber());
     }
 
-    function getRoundedTriNormPts() as Array<[Float, Float]> {
+    function getRoundedTriNormPts() as Array<Numeric> {
         var cached = _zongziTriCache;
         if (cached != null) {
             return cached;
@@ -663,7 +697,7 @@ module HolidayEggs {
         var n = 3;
         var segs = 7;
         var corner = 0.34f;
-        var out = new Array<[Float, Float]>[n * (segs + 1)];
+        var out = new Array<Numeric>[n * (segs + 1) * 2];
         var idx = 0;
         for (var i = 0; i < n; i++) {
             var prev = verts[(i + n - 1) % n];
@@ -676,11 +710,9 @@ module HolidayEggs {
             for (var s = 0; s <= segs; s++) {
                 var t = s.toFloat() / segs.toFloat();
                 var u = 1.0f - t;
-                out[idx] = [
-                    u * u * sx + 2.0f * u * t * curr[0] + t * t * ex,
-                    u * u * sy + 2.0f * u * t * curr[1] + t * t * ey
-                ];
-                idx++;
+                out[idx]     = u * u * sx + 2.0f * u * t * curr[0] + t * t * ex;
+                out[idx + 1] = u * u * sy + 2.0f * u * t * curr[1] + t * t * ey;
+                idx += 2;
             }
         }
         _zongziTriCache = out;
@@ -688,7 +720,13 @@ module HolidayEggs {
     }
 
     // 7. Mid-Autumn Festival: Warm Golden Full Moon with Cute White Jade Rabbit & Twinkling Star
-    function drawMidAutumnMoon(dc as Graphics.Dc, cx as Float, cy as Float, sz as Float) as Void {
+    function drawMidAutumnMoon(dc as Graphics.Dc, data as Array, cx as Float, cy as Float, sz as Float) as Void {
+        var ear1Pts = getNumArray(data, 0, 6);
+        var ear2Pts = getNumArray(data, 1, 6);
+        if (ear1Pts == null || ear2Pts == null) {
+            return;
+        }
+
         var icx = cx.toNumber();
         var icy = cy.toNumber();
         var starX = cx + 0.68f * sz;
@@ -709,11 +747,11 @@ module HolidayEggs {
 
         // Subtle warm-amber drop shadow under white rabbit for sharp silhouette clarity
         dc.setColor(0xE68900, Graphics.COLOR_TRANSPARENT);
-        drawRabbitSilhouette(dc, cx + 0.04f * sz, cy + 0.05f * sz, sz);
+        drawRabbitSilhouette(dc, ear1Pts, ear2Pts, cx + 0.04f * sz, cy + 0.05f * sz, sz);
 
         // Cute white Jade Rabbit silhouette (sitting left-facing with twin tall ears & fluffy tail)
         dc.setColor(0xFFFFFF, Graphics.COLOR_TRANSPARENT);
-        drawRabbitSilhouette(dc, cx, cy, sz);
+        drawRabbitSilhouette(dc, ear1Pts, ear2Pts, cx, cy, sz);
 
         // Twinkling 4-point star at upper right
         dc.setColor(0xFF9800, Graphics.COLOR_TRANSPARENT);
@@ -722,7 +760,14 @@ module HolidayEggs {
         dc.fillPolygon(buildStarPoly(starX, starY, 0.21f * sz, 0.07f * sz, 4));
     }
 
-    function drawRabbitSilhouette(dc as Graphics.Dc, cx as Float, cy as Float, sz as Float) as Void {
+    function drawRabbitSilhouette(
+        dc as Graphics.Dc,
+        ear1Pts as Array<Numeric>,
+        ear2Pts as Array<Numeric>,
+        cx as Float,
+        cy as Float,
+        sz as Float
+    ) as Void {
         // Plump sitting body
         dc.fillEllipse(
             (cx + 0.06f * sz + 0.5f).toNumber(),
@@ -737,8 +782,8 @@ module HolidayEggs {
             (0.20f * sz + 0.5f).toNumber()
         );
         // Twin tall rabbit ears angled slightly back (0 deg: ca=1, sa=0)
-        dc.fillPolygon(rotPolyCS(cx, cy, sz, 1.0f, 0.0f, RABBIT_EAR1_PTS));
-        dc.fillPolygon(rotPolyCS(cx, cy, sz, 1.0f, 0.0f, RABBIT_EAR2_PTS));
+        dc.fillPolygon(rotPolyCS(cx, cy, sz, 1.0f, 0.0f, ear1Pts));
+        dc.fillPolygon(rotPolyCS(cx, cy, sz, 1.0f, 0.0f, ear2Pts));
         // Fluffy little cotton tail on right
         dc.fillCircle(
             (cx + 0.39f * sz + 0.5f).toNumber(),
@@ -748,7 +793,14 @@ module HolidayEggs {
     }
 
     // 8. Double Ten Day (Oct 10): Taiwan Flag (3:2 Blue Sky, 12-Ray White Sun, Crimson Ground + Gold Pole)
-    function drawDoubleTenFlag(dc as Graphics.Dc, cx as Float, cy as Float, sz as Float) as Void {
+    function drawDoubleTenFlag(dc as Graphics.Dc, data as Array, cx as Float, cy as Float, sz as Float) as Void {
+        var outerPts = getNumArray(data, 0, 6);
+        var redPts   = getNumArray(data, 1, 6);
+        var bluePts  = getNumArray(data, 2, 6);
+        if (outerPts == null || redPts == null || bluePts == null) {
+            return;
+        }
+
         var rad = Math.toRadians(12.0f);
         var ca = Math.cos(rad).toFloat();
         var sa = Math.sin(rad).toFloat();
@@ -757,7 +809,7 @@ module HolidayEggs {
 
         // White sticker outer border covering flag + golden pole + finial ball
         dc.setColor(STICKER_WHITE, Graphics.COLOR_TRANSPARENT);
-        dc.fillPolygon(rotPolyCS(cx, cy, sz, ca, sa, FLAG_OUTER_PTS));
+        dc.fillPolygon(rotPolyCS(cx, cy, sz, ca, sa, outerPts));
         dc.fillCircle(finialPt[0], finialPt[1], (0.28f * sz + 0.5f).toNumber());
         dc.fillCircle(poleBot[0], poleBot[1], (0.20f * sz + 0.5f).toNumber());
 
@@ -772,9 +824,9 @@ module HolidayEggs {
 
         // Exact 3:2 flag body: crimson red ground + exact 1/4 Blue Sky canton
         dc.setColor(0xDE1E2A, Graphics.COLOR_TRANSPARENT);
-        dc.fillPolygon(rotPolyCS(cx, cy, sz, ca, sa, FLAG_RED_PTS));
+        dc.fillPolygon(rotPolyCS(cx, cy, sz, ca, sa, redPts));
         dc.setColor(0x0A248A, Graphics.COLOR_TRANSPARENT);
-        dc.fillPolygon(rotPolyCS(cx, cy, sz, ca, sa, FLAG_BLUE_PTS));
+        dc.fillPolygon(rotPolyCS(cx, cy, sz, ca, sa, bluePts));
 
         // White Sun centered in Blue Sky: 12 sharp white rays + blue ring + solid white disk
         var sunPt = rotPtCS(cx, cy, sz, ca, sa, -0.345f, -0.37f);
@@ -792,19 +844,20 @@ module HolidayEggs {
         dc.fillCircle(sunPt[0], sunPt[1], coreR);
     }
 
-    function getStarUnitDirs(points as Number) as Array<[Float, Float]> {
+    function getStarUnitDirs(points as Number) as Array<Float> {
         if (points == 4 && _starDirs4 != null) {
-            return _starDirs4 as Array<[Float, Float]>;
+            return _starDirs4 as Array<Float>;
         } else if (points == 6 && _starDirs6 != null) {
-            return _starDirs6 as Array<[Float, Float]>;
+            return _starDirs6 as Array<Float>;
         } else if (points == 12 && _starDirs12 != null) {
-            return _starDirs12 as Array<[Float, Float]>;
+            return _starDirs12 as Array<Float>;
         }
         var total = points * 2;
-        var dirs = new Array<[Float, Float]>[total];
+        var dirs = new Array<Float>[total * 2];
         for (var i = 0; i < total; i++) {
             var a = (Math.PI * i) / points - Math.PI / 2.0;
-            dirs[i] = [Math.cos(a).toFloat(), Math.sin(a).toFloat()];
+            dirs[i * 2]     = Math.cos(a).toFloat();
+            dirs[i * 2 + 1] = Math.sin(a).toFloat();
         }
         if (points == 4) {
             _starDirs4 = dirs;
@@ -818,14 +871,14 @@ module HolidayEggs {
 
     function buildStarPoly(cx as Float, cy as Float, rOuter as Float, rInner as Float, points as Number) as Array<[Numeric, Numeric]> {
         var dirs = getStarUnitDirs(points);
-        var total = dirs.size();
+        var total = dirs.size() / 2;
         var poly = new Array<[Numeric, Numeric]>[total];
         for (var i = 0; i < total; i++) {
             var r = ((i % 2) == 0) ? rOuter : rInner;
-            var d = dirs[i];
+            var idx = i * 2;
             poly[i] = [
-                (cx + r * d[0] + 0.5f).toNumber(),
-                (cy + r * d[1] + 0.5f).toNumber()
+                (cx + r * dirs[idx] + 0.5f).toNumber(),
+                (cy + r * dirs[idx + 1] + 0.5f).toNumber()
             ];
         }
         return poly;

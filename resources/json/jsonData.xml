@@ -1,0 +1,11 @@
+<resources xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://developer.garmin.com/downloads/connect-iq/resources.xsd">
+    <jsonData id="HolidayLunar" filename="lunar.json" />
+    <jsonData id="HolidayXmas" filename="holiday_xmas.json" />
+    <jsonData id="HolidayNewYear" filename="holiday_newyear.json" />
+    <jsonData id="HolidayHalloween" filename="holiday_halloween.json" />
+    <jsonData id="HolidayEaster" filename="holiday_easter.json" />
+    <jsonData id="HolidayCny" filename="holiday_cny.json" />
+    <jsonData id="HolidayDragonBoat" filename="holiday_dragonboat.json" />
+    <jsonData id="HolidayMidAutumn" filename="holiday_midautumn.json" />
+    <jsonData id="HolidayDoubleTen" filename="holiday_doubleten.json" />
+</resources>
