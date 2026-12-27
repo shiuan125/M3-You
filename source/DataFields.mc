@@ -47,6 +47,26 @@ module DataFields {
     const MAX_PROGRESS_ID    = 10;
     const MAX_FIELD_ID       = 23;
 
+    // Dual-time UTC offset bounds in minutes (-12:00 .. +14:00)
+    const DUAL_TZ_MIN_OFFSET_MIN = -720;
+    const DUAL_TZ_MAX_OFFSET_MIN = 840;
+
+    // Normalize DualTimeOffset property value to total offset minutes [-720..+840].
+    // Legacy values stored whole hours in [-12..-1] or [1..14], which are strictly
+    // disjoint from valid non-zero minute offsets (|offset| >= 30), enabling lossless migration.
+    function normalizeDualTimeOffsetMinutes(rawVal as Number) as Number {
+        var mins = rawVal;
+        if (mins != 0 && mins >= -12 && mins <= 14) {
+            mins = mins * 60;
+        }
+        if (mins < DUAL_TZ_MIN_OFFSET_MIN) {
+            mins = DUAL_TZ_MIN_OFFSET_MIN;
+        } else if (mins > DUAL_TZ_MAX_OFFSET_MIN) {
+            mins = DUAL_TZ_MAX_OFFSET_MIN;
+        }
+        return mins;
+    }
+
     // Weather icon categories (11 monochrome geometric styles)
     const WX_CLEAR_DAY     = 0;
     const WX_CLEAR_NIGHT   = 1;
@@ -88,6 +108,11 @@ module DataFields {
     // Hardware & subscription state
     var _floorsSupported as Boolean or Null = null;
     var _subMask as Number = 0;
+    var _editorPreview as Boolean = false;
+
+    function setEditorPreview(enabled as Boolean) as Void {
+        _editorPreview = enabled;
+    }
 
     // Complication & sensor caches (with timestamps for stale expiration)
     var _lastBodyBattery as Number or Null = null;
@@ -131,6 +156,7 @@ module DataFields {
                 }
             }
         } catch (ex) {
+            DebugLog.logCatch("cap", ex);
         }
         var apiOk = false;
         try {
@@ -139,6 +165,7 @@ module DataFields {
                 apiOk = true;
             }
         } catch (ex2) {
+            DebugLog.logCatch("act", ex2);
         }
         var supported = resOk && apiOk;
         _floorsSupported = supported;
@@ -166,7 +193,7 @@ module DataFields {
     }
 
     function syncSubscriptions(slots as Array<Number>) as Void {
-        if (!(Toybox has :Complications)) {
+        if (_editorPreview || !(Toybox has :Complications)) {
             return;
         }
         var needed = 0;
@@ -224,6 +251,7 @@ module DataFields {
                 Complications.unsubscribeFromAllUpdates();
             }
         } catch (ex) {
+            DebugLog.logCatch("comp", ex);
         }
     }
 
@@ -233,6 +261,7 @@ module DataFields {
                 Complications.subscribeToUpdates(new Complications.Id(cType));
             }
         } catch (ex) {
+            DebugLog.logCatch("comp", ex);
         }
     }
 
@@ -243,6 +272,11 @@ module DataFields {
         _frameWx = null;
         _frameWxLoaded = false;
         _frameDevSettings = System.getDeviceSettings();
+        if (_editorPreview) {
+            _frameStats = null;
+            _isNight = false;
+            return;
+        }
         _frameStats = System.getSystemStats();
         _isNight = updateSunCacheAndNight(clockTime);
     }
@@ -273,6 +307,7 @@ module DataFields {
             try {
                 _frameActInfo = ActivityMonitor.getInfo();
             } catch (ex) {
+                DebugLog.logCatch("act", ex);
                 _frameActInfo = null;
             }
         }
@@ -314,6 +349,7 @@ module DataFields {
                     _frameWx = Weather.getCurrentConditions();
                 }
             } catch (ex) {
+                DebugLog.logCatch("wx", ex);
                 _frameWx = null;
             }
         }
@@ -352,73 +388,72 @@ module DataFields {
                 }
             }
         } catch (ex) {
+            DebugLog.logCatch("sun", ex);
         }
         return null;
     }
 
     function momentToLocalSec(m as Time.Moment) as Number or Null {
-        try {
-            var info = Gregorian.info(m, Time.FORMAT_SHORT);
-            var sec = (info.hour as Number) * 3600 + (info.min as Number) * 60 + (info.sec as Number);
-            if (sec >= 0 && sec < 86400) {
-                return sec;
-            }
-        } catch (ex) {
+        var info = Gregorian.info(m, Time.FORMAT_SHORT);
+        var sec = (info.hour as Number) * 3600 + (info.min as Number) * 60 + (info.sec as Number);
+        if (sec >= 0 && sec < 86400) {
+            return sec;
         }
         return null;
     }
 
     function updateSunCacheAndNight(clockTime as System.ClockTime) as Boolean {
-        try {
-            var nowMoment = (_frameNowMoment != null) ? (_frameNowMoment as Time.Moment) : Time.now();
-            var nowEpochSec = nowMoment.value();
-            var nowLocalSec = clockTime.hour * 3600 + clockTime.min * 60 + clockTime.sec;
-            var nowInfo = Gregorian.info(nowMoment, Time.FORMAT_SHORT);
-            var dayKey = (nowInfo.year as Number) * 10000 + (nowInfo.month as Number) * 100 + (nowInfo.day as Number);
+        var nowMoment = (_frameNowMoment != null) ? (_frameNowMoment as Time.Moment) : Time.now();
+        var nowEpochSec = nowMoment.value();
+        var nowLocalSec = clockTime.hour * 3600 + clockTime.min * 60 + clockTime.sec;
+        var nowInfo = Gregorian.info(nowMoment, Time.FORMAT_SHORT);
+        var dayKey = (nowInfo.year as Number) * 10000 + (nowInfo.month as Number) * 100 + (nowInfo.day as Number);
 
-            if (dayKey != _sunCacheDayKey) {
-                _sunriseSec = null;
-                _sunsetSec = null;
-            }
+        if (dayKey != _sunCacheDayKey) {
+            _sunriseSec = null;
+            _sunsetSec = null;
+        }
 
-            var needRefresh = (dayKey != _sunCacheDayKey) || (_sunriseSec == null) || (_sunsetSec == null);
-            if (needRefresh && (_sunLastTrySec < 0 || (nowEpochSec - _sunLastTrySec) >= 60 || dayKey != _sunCacheDayKey)) {
-                _sunLastTrySec = nowEpochSec;
+        var needRefresh = (dayKey != _sunCacheDayKey) || (_sunriseSec == null) || (_sunsetSec == null);
+        if (needRefresh && (_sunLastTrySec < 0 || (nowEpochSec - _sunLastTrySec) >= 60 || dayKey != _sunCacheDayKey)) {
+            _sunLastTrySec = nowEpochSec;
 
-                // Priority 1: Toybox.Complications (no Positioning permission required; local seconds since midnight)
-                var srLocal = readSunComplicationLocalSec(:COMPLICATION_TYPE_SUNRISE, Complications.COMPLICATION_TYPE_SUNRISE, true);
-                var ssLocal = readSunComplicationLocalSec(:COMPLICATION_TYPE_SUNSET, Complications.COMPLICATION_TYPE_SUNSET, false);
+            // Priority 1: Toybox.Complications (no Positioning permission required; local seconds since midnight)
+            var srLocal = readSunComplicationLocalSec(:COMPLICATION_TYPE_SUNRISE, Complications.COMPLICATION_TYPE_SUNRISE, true);
+            var ssLocal = readSunComplicationLocalSec(:COMPLICATION_TYPE_SUNSET, Complications.COMPLICATION_TYPE_SUNSET, false);
 
-                // Priority 2 fallback: Weather observationLocationPosition -> Weather.getSunrise / getSunset
-                if ((srLocal == null || ssLocal == null || srLocal >= ssLocal) &&
-                    (Toybox has :Weather) && (Weather has :getSunrise) && (Weather has :getSunset)) {
-                    var cond = getWeather();
-                    if (cond != null && (cond has :observationLocationPosition)) {
-                        var pos = cond.observationLocationPosition;
-                        if (pos != null) {
+            // Priority 2 fallback: Weather observationLocationPosition -> Weather.getSunrise / getSunset
+            if ((srLocal == null || ssLocal == null || srLocal >= ssLocal) &&
+                (Toybox has :Weather) && (Weather has :getSunrise) && (Weather has :getSunset)) {
+                var cond = getWeather();
+                if (cond != null && (cond has :observationLocationPosition)) {
+                    var pos = cond.observationLocationPosition;
+                    if (pos != null) {
+                        try {
                             var srMom = Weather.getSunrise(pos, nowMoment);
                             var ssMom = Weather.getSunset(pos, nowMoment);
                             if (srMom != null && ssMom != null) {
                                 srLocal = momentToLocalSec(srMom);
                                 ssLocal = momentToLocalSec(ssMom);
                             }
+                        } catch (ex) {
+                            DebugLog.logCatch("sun", ex);
                         }
                     }
                 }
-
-                if (srLocal != null && ssLocal != null && srLocal < ssLocal) {
-                    _sunriseSec = srLocal;
-                    _sunsetSec = ssLocal;
-                    _sunCacheDayKey = dayKey;
-                }
             }
 
-            var srSec = _sunriseSec;
-            var ssSec = _sunsetSec;
-            if (dayKey == _sunCacheDayKey && srSec != null && ssSec != null && srSec < ssSec) {
-                return (nowLocalSec < srSec) || (nowLocalSec >= ssSec);
+            if (srLocal != null && ssLocal != null && srLocal < ssLocal) {
+                _sunriseSec = srLocal;
+                _sunsetSec = ssLocal;
+                _sunCacheDayKey = dayKey;
             }
-        } catch (ex) {
+        }
+
+        var srSec = _sunriseSec;
+        var ssSec = _sunsetSec;
+        if (dayKey == _sunCacheDayKey && srSec != null && ssSec != null && srSec < ssSec) {
+            return (nowLocalSec < srSec) || (nowLocalSec >= ssSec);
         }
         return (clockTime.hour >= 18) || (clockTime.hour < 6);
     }
@@ -433,6 +468,9 @@ module DataFields {
         dualOffset as Number
     ) as FieldReading {
         var r = new FieldReading();
+        if (_editorPreview) {
+            return readPreviewField(fieldId, r, calGoal);
+        }
 
         if (fieldId == DATA_BATTERY) {
             var pct = getStats().battery;
@@ -769,12 +807,14 @@ module DataFields {
 
         if (fieldId == DATA_DUAL_TIME) {
             var nowMoment = (_frameNowMoment != null) ? (_frameNowMoment as Time.Moment) : Time.now();
-            var off = dualOffset;
-            if (off < -12) { off = -12; }
-            if (off > 14) { off = 14; }
-            var dualMoment = nowMoment.add(new Time.Duration(off * 3600));
-            var uInfo = Gregorian.utcInfo(dualMoment, Time.FORMAT_SHORT);
-            var s = formatClockHM(uInfo.hour as Number, uInfo.min as Number);
+            var offMin = normalizeDualTimeOffsetMinutes(dualOffset);
+            var uInfo = Gregorian.utcInfo(nowMoment, Time.FORMAT_SHORT);
+            var utcTotalMin = (uInfo.hour as Number) * 60 + (uInfo.min as Number);
+            var dualTotalMin = (utcTotalMin + offMin) % 1440;
+            if (dualTotalMin < 0) {
+                dualTotalMin += 1440;
+            }
+            var s = formatClockHM(dualTotalMin / 60, dualTotalMin % 60);
             r.fullStr = s;
             r.shortStr = s;
             r.valid = true;
@@ -809,6 +849,135 @@ module DataFields {
         return r;
     }
 
+    function readPreviewField(fieldId as Number, r as FieldReading, calGoal as Number) as FieldReading {
+        var s = "";
+        r.valid = true;
+        switch (fieldId) {
+            case DATA_BATTERY:
+                r.fullStr = "66%";
+                r.shortStr = "66%";
+                r.progress = 0.66f;
+                return r;
+            case DATA_STEPS:
+                r.fullStr = "3,469";
+                r.shortStr = "3.4k";
+                r.progress = 3469.0f / 8000.0f;
+                return r;
+            case DATA_BODY_BATTERY:
+                r.fullStr = "82%";
+                r.shortStr = "82";
+                r.progress = 0.82f;
+                return r;
+            case DATA_STRESS:
+                r.fullStr = "28";
+                r.shortStr = "28";
+                r.progress = 0.28f;
+                return r;
+            case DATA_INTENSITY_MIN:
+                r.fullStr = "95/150";
+                r.shortStr = "95m";
+                r.progress = 95.0f / 150.0f;
+                return r;
+            case DATA_PRECIP_CHANCE:
+                r.fullStr = "10%";
+                r.shortStr = "10%";
+                r.progress = 0.10f;
+                return r;
+            case DATA_HUMIDITY:
+                r.fullStr = "52%";
+                r.shortStr = "52%";
+                r.progress = 0.52f;
+                return r;
+            case DATA_UV_INDEX:
+                r.fullStr = "UV 4";
+                r.shortStr = "UV4";
+                r.progress = 4.0f / 11.0f;
+                return r;
+            case DATA_MOVE_BAR:
+                r.fullStr = "1/5";
+                r.shortStr = "1/5";
+                r.progress = 0.2f;
+                return r;
+            case DATA_CALORIES:
+                r.fullStr = "1,240";
+                r.shortStr = "1.2k";
+                r.progress = clamp01(1240.0f / ((calGoal > 0) ? calGoal : 2000).toFloat());
+                return r;
+            case DATA_FLOORS:
+                r.fullStr = "6/10";
+                r.shortStr = "6/10";
+                r.progress = 0.6f;
+                return r;
+            case DATA_HEART_RATE:
+                r.fullStr = "72";
+                r.shortStr = "72";
+                r.progress = 0.72f;
+                return r;
+            case DATA_WEATHER:
+                r.wxCat = WX_CLEAR_DAY;
+                s = formatTemperature(24.0f);
+                r.fullStr = s;
+                r.shortStr = s;
+                return r;
+            case DATA_FEELS_LIKE:
+                s = formatTemperature(24.0f);
+                r.fullStr = s;
+                r.shortStr = s;
+                return r;
+            case DATA_DISTANCE:
+                var ds = getDevSettings();
+                if (ds != null && ds.distanceUnits == System.UNIT_STATUTE) {
+                    r.fullStr = "2.6mi";
+                    r.shortStr = "2.6mi";
+                } else {
+                    r.fullStr = "4.2km";
+                    r.shortStr = "4.2k";
+                }
+                return r;
+            case DATA_NOTIFICATIONS:
+                r.fullStr = "2";
+                r.shortStr = "2";
+                return r;
+            case DATA_SUN_EVENT:
+                r.isNextSunrise = false;
+                s = formatClockHM(18, 15);
+                r.fullStr = s;
+                r.shortStr = s;
+                r.progress = 0.65f;
+                return r;
+            case DATA_RESPIRATION:
+                r.fullStr = "14";
+                r.shortStr = "14";
+                return r;
+            case DATA_RECOVERY_TIME:
+                r.fullStr = "12h";
+                r.shortStr = "12h";
+                return r;
+            case DATA_BATTERY_DAYS:
+                r.fullStr = "7d";
+                r.shortStr = "7d";
+                return r;
+            case DATA_DUAL_TIME:
+                s = formatClockHM(2, 8);
+                r.fullStr = s;
+                r.shortStr = s;
+                return r;
+            case DATA_RESTING_HR:
+                r.fullStr = "56";
+                r.shortStr = "56";
+                return r;
+            case DATA_VO2_MAX:
+                r.fullStr = "48";
+                r.shortStr = "48";
+                return r;
+            default:
+                r.fullStr = "";
+                r.shortStr = "";
+                r.valid = false;
+                return r;
+        }
+    }
+
     // -------------------------------------------------------------------------
     // Individual Sensor & Complication Helpers
     // -------------------------------------------------------------------------
@@ -836,6 +1005,7 @@ module DataFields {
                 }
             }
         } catch (ex) {
+            DebugLog.logCatch("bb", ex);
         }
         var sawStale = false;
         try {
@@ -862,6 +1032,7 @@ module DataFields {
                 }
             }
         } catch (ex2) {
+            DebugLog.logCatch("bb", ex2);
         }
         if (sawStale || isStaleSec(_lastBodyBatterySec, MAX_AGE_BODY_BATTERY_SEC)) {
             _lastBodyBattery = null;
@@ -885,6 +1056,7 @@ module DataFields {
                 }
             }
         } catch (ex) {
+            DebugLog.logCatch("str", ex);
         }
         var sawStale = false;
         try {
@@ -913,6 +1085,7 @@ module DataFields {
                 }
             }
         } catch (ex2) {
+            DebugLog.logCatch("str", ex2);
         }
         if (sawStale || isStaleSec(_lastStressSec, MAX_AGE_STRESS_SEC)) {
             _lastStress = null;
@@ -932,6 +1105,7 @@ module DataFields {
                 }
             }
         } catch (ex) {
+            DebugLog.logCatch("hr", ex);
         }
         try {
             if (ActivityMonitor has :getHeartRateHistory) {
@@ -953,6 +1127,7 @@ module DataFields {
                 }
             }
         } catch (ex2) {
+            DebugLog.logCatch("hr", ex2);
         }
         return null;
     }
@@ -976,6 +1151,7 @@ module DataFields {
                 }
             }
         } catch (ex) {
+            DebugLog.logCatch("rec", ex);
         }
         return _lastRecoveryHrs;
     }
@@ -1001,6 +1177,7 @@ module DataFields {
                 }
             }
         } catch (ex) {
+            DebugLog.logCatch("rhr", ex);
         }
         return null;
     }
@@ -1030,6 +1207,7 @@ module DataFields {
                 }
             }
         } catch (ex) {
+            DebugLog.logCatch("vo2", ex);
         }
         try {
             if (Toybox has :UserProfile) {
@@ -1052,6 +1230,7 @@ module DataFields {
                 }
             }
         } catch (ex2) {
+            DebugLog.logCatch("vo2", ex2);
         }
         return _lastVo2Max;
     }

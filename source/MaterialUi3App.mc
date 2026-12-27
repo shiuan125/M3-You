@@ -5,16 +5,18 @@ import Toybox.WatchUi;
 
 class MaterialUi3App extends Application.AppBase {
     private var _view as MaterialUi3View or Null = null;
-    private var _editMode as Boolean = false;
+    private var _isEditorPreview as Boolean = false;
 
     function initialize() {
         AppBase.initialize();
     }
 
     function onStart(state as Dictionary?) as Void {
-        if (state != null && state[:launchedFromWatchFaceSettingsEditor] == true) {
-            _editMode = true;
+        if (state != null && state.hasKey(:launchedFromWatchFaceSettingsEditor) && state.get(:launchedFromWatchFaceSettingsEditor) == true) {
+            _isEditorPreview = true;
         }
+        // Auto-migrate legacy whole-hour DualTimeOffset (-12..+14) to minutes (-720..+840)
+        SettingsMenu.readDualTimeOffsetMinutes();
     }
 
     function onStop(state as Dictionary?) as Void {
@@ -22,9 +24,9 @@ class MaterialUi3App extends Application.AppBase {
     }
 
     function getInitialView() as [Views] or [Views, InputDelegates] {
-        var v = new MaterialUi3View();
+        var v = new MaterialUi3View(_isEditorPreview);
         _view = v;
-        if (_editMode) {
+        if (_isEditorPreview) {
             return [v, new MaterialEditDelegate(v)];
         }
         return [v];

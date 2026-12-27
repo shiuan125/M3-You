@@ -7,6 +7,14 @@ module SettingsMenu {
 
     const CAL_GOAL_PRESETS as Array<Number> = [1200, 1500, 1800, 2000, 2200, 2500, 3000, 3500, 4000, 5000];
 
+    // Standard global UTC offsets in total minutes (-12:00 .. +14:00, including :30 and :45 zones)
+    const DUAL_TIME_OFFSETS as Array<Number> = [
+        -720, -660, -600, -570, -540, -480, -420, -360, -300, -240, -210, -180, -120, -60,
+        0,
+        60, 120, 180, 210, 240, 270, 300, 330, 345, 360, 390, 420, 480, 525,
+        540, 570, 600, 630, 660, 720, 765, 780, 825, 840
+    ];
+
     function loadStr(resId as ResourceId) as String {
         return WatchUi.loadResource(resId) as String;
     }
@@ -26,6 +34,7 @@ module SettingsMenu {
         if (idx == 11) { return loadStr(Rez.Strings.Theme11); }
         if (idx == 12) { return loadStr(Rez.Strings.Theme12); }
         if (idx == 13) { return loadStr(Rez.Strings.ThemeVioletGold); }
+        if (idx == 14) { return loadStr(Rez.Strings.ThemeMochaCocoa); }
         return loadStr(Rez.Strings.Theme0);
     }
 
@@ -57,11 +66,26 @@ module SettingsMenu {
         return loadStr(Rez.Strings.DataNone);
     }
 
-    function formatUtcOffset(offset as Number) as String {
-        if (offset > 0) {
-            return "UTC+" + offset.format("%d");
+    function formatUtcOffset(offsetMin as Number) as String {
+        var mins = DataFields.normalizeDualTimeOffsetMinutes(offsetMin);
+        var sign = "+";
+        var absMin = mins;
+        if (mins < 0) {
+            sign = "-";
+            absMin = -mins;
         }
-        return "UTC" + offset.format("%d");
+        var hrs = absMin / 60;
+        var rem = absMin % 60;
+        return "UTC" + sign + hrs.format("%d") + ":" + rem.format("%02d");
+    }
+
+    function readDualTimeOffsetMinutes() as Number {
+        var raw = readNumProp("DualTimeOffset", 0);
+        var normalized = DataFields.normalizeDualTimeOffsetMinutes(raw);
+        if (normalized != raw) {
+            writeProp("DualTimeOffset", normalized);
+        }
+        return normalized;
     }
 
     function readNumProp(key as String, fallback as Number) as Number {
@@ -75,6 +99,7 @@ module SettingsMenu {
                 }
             }
         } catch (ex) {
+            DebugLog.logCatch("prop", ex);
         }
         return fallback;
     }
@@ -90,6 +115,7 @@ module SettingsMenu {
                 }
             }
         } catch (ex) {
+            DebugLog.logCatch("prop", ex);
         }
         return fallback;
     }
@@ -100,6 +126,7 @@ module SettingsMenu {
                 Properties.setValue(key, val);
             }
         } catch (ex) {
+            DebugLog.logCatch("prop", ex);
         }
     }
 
@@ -114,7 +141,7 @@ module SettingsMenu {
         var chipBot  = DataFields.sanitizeChipField(readNumProp("SlotChipBot", DataFields.DATA_WEATHER), DataFields.DATA_WEATHER);
         var eggsOn   = readBoolProp("HolidayEggs", true);
         var calGoal  = readNumProp("CalorieGoal", 2000);
-        var dualOff  = readNumProp("DualTimeOffset", 0);
+        var dualOff  = readDualTimeOffsetMinutes();
 
         menu.addItem(new WatchUi.MenuItem(Rez.Strings.SettingThemePreset, getThemeLabel(themeIdx), :theme, null));
         menu.addItem(new WatchUi.MenuItem(Rez.Strings.SettingSlotTopArc, getFieldLabel(topArc), :slotTopArc, null));
@@ -141,7 +168,7 @@ module SettingsMenu {
         var activeMark = loadStr(Rez.Strings.On);
 
         if (kind == :theme) {
-            for (var t = 0; t < 14; t++) {
+            for (var t = 0; t < 15; t++) {
                 var mark = (t == currentVal) ? activeMark : null;
                 sub.addItem(new WatchUi.MenuItem(getThemeLabel(t), mark, t, null));
                 if (t == currentVal) { focusIdx = itemIdx; }
@@ -177,10 +204,13 @@ module SettingsMenu {
                 itemIdx++;
             }
         } else if (kind == :dualOffset) {
-            for (var off = -12; off <= 14; off++) {
-                var markO = (off == currentVal) ? activeMark : null;
-                sub.addItem(new WatchUi.MenuItem(formatUtcOffset(off), markO, off, null));
-                if (off == currentVal) { focusIdx = itemIdx; }
+            var nTz = DUAL_TIME_OFFSETS.size();
+            var curNorm = DataFields.normalizeDualTimeOffsetMinutes(currentVal);
+            for (var j = 0; j < nTz; j++) {
+                var offMin = DUAL_TIME_OFFSETS[j];
+                var markO = (offMin == curNorm) ? activeMark : null;
+                sub.addItem(new WatchUi.MenuItem(formatUtcOffset(offMin), markO, offMin, null));
+                if (offMin == curNorm) { focusIdx = itemIdx; }
                 itemIdx++;
             }
         }
@@ -227,7 +257,7 @@ class SettingsRootDelegate extends WatchUi.Menu2InputDelegate {
         } else if (id == :calGoal) {
             pushChoice(Rez.Strings.SettingCalorieGoal, "CalorieGoal", :calGoal, SettingsMenu.readNumProp("CalorieGoal", 2000), item);
         } else if (id == :dualOffset) {
-            pushChoice(Rez.Strings.SettingDualTimeOffset, "DualTimeOffset", :dualOffset, SettingsMenu.readNumProp("DualTimeOffset", 0), item);
+            pushChoice(Rez.Strings.SettingDualTimeOffset, "DualTimeOffset", :dualOffset, SettingsMenu.readDualTimeOffsetMinutes(), item);
         }
     }
 
