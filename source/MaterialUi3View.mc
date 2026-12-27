@@ -12,7 +12,7 @@ import Toybox.WatchUi;
 
 class MaterialUi3View extends WatchUi.WatchFace {
     // -------------------------------------------------------------------------
-    // Fixed 14 Material 3 Expressive Preset Palettes (#0-#13)
+    // Fixed 15 Material 3 Expressive Preset Palettes (#0-#14)
     // Layout per palette (18 entries):
     // [0] dateColor, [1] battArcColor, [2] battTrackColor, [3] battTextColor,
     // [4] hourColor, [5] minColor, [6] secPillBg, [7] secPillText,
@@ -21,9 +21,15 @@ class MaterialUi3View extends WatchUi.WatchFace {
     // -------------------------------------------------------------------------
     private const THEME_FROST_BLUE = 8;
     private const THEME_CARAMEL_PEACH = 9;
-    private const THEME_VIOLET_GOLD = 13;
-    private const THEME_COUNT = THEME_VIOLET_GOLD + 1;
+    private const THEME_MOCHA_COCOA = 14;
+    private const THEME_COUNT = THEME_MOCHA_COCOA + 1;
     private const STORAGE_LAST_WFC_STYLE = "LastWfcStyleId";
+
+    // Mocha Cocoa (#14) fixed-track progress gradient stops:
+    // t=0.0 Soft Oat Cream -> t=0.5 Velvet Mocha -> t=1.0 Warm Dark Roast Cocoa
+    private const MOCHA_GRAD_START = 0xF4E4D4;
+    private const MOCHA_GRAD_MID   = 0xC9906C;
+    private const MOCHA_GRAD_END   = 0x8F563A;
 
     private const THEME_PALETTES as Array<Array<Number>> = [
         // 0: Lavender Mono
@@ -123,6 +129,13 @@ class MaterialUi3View extends WatchUi.WatchFace {
             0xBD8AFF, 0xFFC837, 0xFFD86B, 0x270C4D,
             0xC494FF, 0x210845, 0xFFCA3A, 0x2B0F4E, 0xE6D3FF, 0x2A0B52,
             0x24123D, 0xFFE58F, 0xFFC93C, 0x5A3D82
+        ],
+        // 14: Mocha Cocoa (Velvet Oat Cream x Mocha Cocoa with fixed-track gradient progress bars)
+        [
+            0xF3E6D8, 0xF4E4D4, 0x2C1F1A, 0xF3E6D8,
+            0xF2E2D2, 0xB98060, 0x342119, 0xF5E8DA,
+            0x6D4738, 0xFAF0E6, 0xBC8A6B, 0x26140D, 0xEEDCCD, 0x331B12,
+            0x2A1C16, 0xF3E6D8, 0xE6CEBA, 0x4F392E
         ]
     ];
 
@@ -170,6 +183,7 @@ class MaterialUi3View extends WatchUi.WatchFace {
     private var _aodWaveTrk as Number = 0x33323A;
 
     private var _isSleeping as Boolean = false;
+    private var _isEditorPreview as Boolean = false;
 
     // Layout metrics (computed dynamically for 390x390 vivoactive 6, 416x416 fr265 & 454x454 venu 3)
     private var _w as Number = 390;
@@ -178,16 +192,21 @@ class MaterialUi3View extends WatchUi.WatchFace {
     private var _cy as Float = 195.0f;
     private var _r as Float  = 195.0f;
 
-    // Fonts
+    // Fonts (all loaded once in onLayout, never in onUpdate)
     private var _fontTimeOutline as WatchUi.FontResource or Null = null;
     private var _fontTime as WatchUi.FontResource or Null = null;
     private var _fontTimeMask as WatchUi.FontResource or Null = null;
     private var _fontSec as WatchUi.FontResource or Null = null;
-    private var _fontDate as Graphics.VectorFont or Null = null;
-    private var _fontArc as Graphics.VectorFont or Null = null;
+    private var _fontUiBold as WatchUi.FontResource or Null = null;
+    private var _fontUiBoldSm as WatchUi.FontResource or Null = null;
     private var _fontWidget as Graphics.FontType = Graphics.FONT_SMALL;
     private var _fontWidgetCompact as Graphics.FontType = Graphics.FONT_XTINY;
     private var _fontSteps as Graphics.FontType = Graphics.FONT_TINY;
+
+    // Offscreen curved BMFont caches (Approach 3B)
+    private var _dateArcCache as CurvedTextCache = new CurvedTextCache();
+    private var _topArcCache as CurvedTextCache = new CurvedTextCache();
+    private var _botArcCache as CurvedTextCache = new CurvedTextCache();
 
     // Precomputed Classic 3-chip M3 Expressive native-circle geometry
     private var _bbCx as Float            = 278.0f;
@@ -227,10 +246,9 @@ class MaterialUi3View extends WatchUi.WatchFace {
 
     // Precomputed & cached bottom curved steps arc geometry (zero per-second allocations)
     private var _stepTextR as Float = 156.0f;
-    private var _stepTextRInt as Number = 156;
     private var _botCacheStr as String = "";
     private var _botCacheSlot as Number = -1;
-    private var _botTextAngleInt as Number = 274;
+    private var _botTextAngleDeg as Float = 274.0f;
     private var _botIconOffX as Float = 0.0f;
     private var _botIconOffY as Float = 154.0f;
     private var _botIconRotRad as Float = 0.0f;
@@ -239,8 +257,10 @@ class MaterialUi3View extends WatchUi.WatchFace {
     private const WEEKDAYS as Array<String> = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
     private const MONTHS as Array<String>   = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
 
-    function initialize() {
+    function initialize(isEditorPreview as Boolean) {
         WatchFace.initialize();
+        _isEditorPreview = isEditorPreview;
+        DataFields.setEditorPreview(isEditorPreview);
         reloadConfig();
     }
 
@@ -272,6 +292,7 @@ class MaterialUi3View extends WatchUi.WatchFace {
                 }
             }
         } catch (ex) {
+            DebugLog.logCatch("wfc", ex);
         }
 
         applyTheme(themeIdx);
@@ -284,15 +305,11 @@ class MaterialUi3View extends WatchUi.WatchFace {
     }
 
     function applyConfig(cfg as WatchFaceConfig.Settings) as Void {
-        try {
-            var sid = cfg.styleId;
-            if (sid != null) {
-                var idx = sid as Number;
-                applyTheme(idx);
-                writeLastWfcStyleId(_themeIndex);
-                writeNumberProperty("ThemePreset", _themeIndex);
-            }
-        } catch (ex) {
+        var sid = cfg.styleId;
+        if (sid instanceof Number) {
+            applyTheme(sid as Number);
+            writeLastWfcStyleId(_themeIndex);
+            writeNumberProperty("ThemePreset", _themeIndex);
         }
     }
 
@@ -325,9 +342,11 @@ class MaterialUi3View extends WatchUi.WatchFace {
         if (cg > 10000) { cg = 10000; }
         _calorieGoal = cg;
 
-        var dOff = readNumberProperty("DualTimeOffset", 0);
-        if (dOff < -12) { dOff = -12; }
-        if (dOff > 14) { dOff = 14; }
+        var rawDualOff = readNumberProperty("DualTimeOffset", 0);
+        var dOff = DataFields.normalizeDualTimeOffsetMinutes(rawDualOff);
+        if (dOff != rawDualOff) {
+            SettingsMenu.writeProp("DualTimeOffset", dOff);
+        }
         _dualTimeOffset = dOff;
 
         DataFields.syncSubscriptions([
@@ -348,6 +367,7 @@ class MaterialUi3View extends WatchUi.WatchFace {
                 }
             }
         } catch (ex) {
+            DebugLog.logCatch("stg", ex);
         }
         return null;
     }
@@ -358,6 +378,7 @@ class MaterialUi3View extends WatchUi.WatchFace {
                 Storage.setValue(STORAGE_LAST_WFC_STYLE, sid);
             }
         } catch (ex) {
+            DebugLog.logCatch("stg", ex);
         }
     }
 
@@ -367,6 +388,7 @@ class MaterialUi3View extends WatchUi.WatchFace {
                 Properties.setValue(key, val);
             }
         } catch (ex) {
+            DebugLog.logCatch("prop", ex);
         }
     }
 
@@ -397,13 +419,17 @@ class MaterialUi3View extends WatchUi.WatchFace {
         _cWaveTrk = p[17];
 
         // Compute muted low-OPR AOD colors matching the AOD reference artwork
-        var aodMinScale   = (idx == THEME_CARAMEL_PEACH) ? 0.75f : 0.62f;
-        var aodChip2Scale = (idx == THEME_CARAMEL_PEACH) ? 0.75f : 0.58f;
+        var aodMinScale   = (idx == THEME_CARAMEL_PEACH) ? 0.75f : ((idx == THEME_MOCHA_COCOA) ? 0.76f : 0.62f);
+        var aodChip2Scale = (idx == THEME_CARAMEL_PEACH || idx == THEME_MOCHA_COCOA) ? 0.75f : 0.58f;
         _aodDate    = ColorUtils.mix(0x000000, _cDate,    0.64f);
         _aodBatt    = ColorUtils.mix(0x000000, _cBattTxt, 0.58f);
         _aodHour    = ColorUtils.mix(0x000000, _cHour,    0.62f);
         _aodMin     = ColorUtils.mix(0x000000, _cMin,     aodMinScale);
-        _aodChip1   = ColorUtils.mix(0x000000, _cChip1Bg, 0.56f);
+        if (idx == THEME_MOCHA_COCOA) {
+            _aodChip1 = ColorUtils.mix(0x000000, ColorUtils.mix(_cChip1Bg, _cChip3Bg, 0.35f), 0.72f);
+        } else {
+            _aodChip1 = ColorUtils.mix(0x000000, _cChip1Bg, 0.56f);
+        }
         _aodChip2   = ColorUtils.mix(0x000000, _cChip2Bg, aodChip2Scale);
         _aodChip3   = ColorUtils.mix(0x000000, _cChip3Bg, 0.58f);
         _aodStepTxt = ColorUtils.mix(0x000000, _cStepTxt, 0.60f);
@@ -425,6 +451,7 @@ class MaterialUi3View extends WatchUi.WatchFace {
                 _holidayEggsEnabled = true;
             }
         } catch (ex) {
+            DebugLog.logCatch("prop", ex);
             _holidayEggsEnabled = true;
         }
         if (!_holidayEggsEnabled) {
@@ -444,6 +471,7 @@ class MaterialUi3View extends WatchUi.WatchFace {
                 return (v as Numeric).toNumber();
             }
         } catch (ex) {
+            DebugLog.logCatch("prop", ex);
         }
         return fallback;
     }
@@ -462,44 +490,20 @@ class MaterialUi3View extends WatchUi.WatchFace {
         _fontTime = WatchUi.loadResource(Rez.Fonts.TimeDigits) as WatchUi.FontResource;
         _fontTimeMask = WatchUi.loadResource(Rez.Fonts.TimeMask) as WatchUi.FontResource;
         _fontSec  = WatchUi.loadResource(Rez.Fonts.SecDigits) as WatchUi.FontResource;
+        _fontUiBold = WatchUi.loadResource(Rez.Fonts.UiBold) as WatchUi.FontResource;
+        _fontUiBoldSm = WatchUi.loadResource(Rez.Fonts.UiBoldSm) as WatchUi.FontResource;
         FieldIcons.initFonts(
             WatchUi.loadResource(Rez.Fonts.IconsMd) as WatchUi.FontResource,
             WatchUi.loadResource(Rez.Fonts.IconsSm) as WatchUi.FontResource,
             _w
         );
 
-        if (Graphics has :getVectorFont) {
-            var widSize     = (_w * 0.061f + 0.5f).toNumber();
-            var dateSize    = (_w * 0.066f + 0.5f).toNumber();
-            var widCompSize = (_w * 0.051f + 0.5f).toNumber();
-            var stpSize     = (_w * 0.0615f + 0.5f).toNumber();
-
-            _fontDate = Graphics.getVectorFont({
-                :face => ["RobotoCondensedBold", "BionicBold", "RobotoRegular"],
-                :size => dateSize
-            });
-            _fontArc = _fontDate;
-            var vfWidget = Graphics.getVectorFont({
-                :face => ["RobotoCondensedBold", "BionicBold", "RobotoRegular"],
-                :size => widSize
-            });
-            if (vfWidget != null) {
-                _fontWidget = vfWidget;
-            }
-            var vfWidgetComp = Graphics.getVectorFont({
-                :face => ["RobotoCondensedBold", "BionicBold", "RobotoRegular"],
-                :size => widCompSize
-            });
-            if (vfWidgetComp != null) {
-                _fontWidgetCompact = vfWidgetComp;
-            }
-            var vfSteps = Graphics.getVectorFont({
-                :face => ["RobotoCondensedBold", "RobotoRegular"],
-                :size => stpSize
-            });
-            if (vfSteps != null) {
-                _fontSteps = vfSteps;
-            }
+        if (_fontUiBold != null) {
+            _fontWidget = _fontUiBold as WatchUi.FontResource;
+            _fontSteps = _fontUiBold as WatchUi.FontResource;
+        }
+        if (_fontUiBoldSm != null) {
+            _fontWidgetCompact = _fontUiBoldSm as WatchUi.FontResource;
         }
 
         reloadConfig();
@@ -571,7 +575,6 @@ class MaterialUi3View extends WatchUi.WatchFace {
         _battFillEndInt = -1;
 
         _stepTextR = _r * 0.802f;
-        _stepTextRInt = (_stepTextR + 0.5f).toNumber();
         _botCacheStr = "";
         _botCacheSlot = -1;
     }
@@ -590,6 +593,8 @@ class MaterialUi3View extends WatchUi.WatchFace {
 
     function onEnterSleep() as Void {
         _isSleeping = true;
+        // Release top-right arc offscreen cache in AOD to free Graphics Pool
+        _topArcCache.release();
         WatchUi.requestUpdate();
     }
 
@@ -650,8 +655,8 @@ class MaterialUi3View extends WatchUi.WatchFace {
         drawTopArcSection(dc, clockTime, shiftX, shiftY, true);
 
         // 3. Left large stacked hollow thin-stroke outlined clock with overlapping cutout mask
-        var hourStr = formatHour(clockTime.hour);
-        var minStr  = clockTime.min.format("%02d");
+        var hourStr = formatHour(_isEditorPreview ? 10 : clockTime.hour);
+        var minStr  = (_isEditorPreview ? 8 : clockTime.min).format("%02d");
         var col0X   = (_w * 0.230f + shiftX + 0.5f).toNumber();
         var col1X   = (_w * 0.422f + shiftX + 0.5f).toNumber();
         var hourY   = (_h * 0.369f + shiftY + 0.5f).toNumber();
@@ -673,7 +678,7 @@ class MaterialUi3View extends WatchUi.WatchFace {
     }
 
     // -------------------------------------------------------------------------
-    // 1. Top-Left Curved Date ("TUE, DEC 22") - single native drawRadialText for uniform kerning
+    // 1. Top-Left Curved Date ("TUE, DEC 22") - Approach 3B cached rotated BMFont
     // -------------------------------------------------------------------------
     private function drawCurvedDate(dc as Dc, shiftX as Float, shiftY as Float, textColor as Number) as Void {
         var now = Gregorian.info(Time.now(), Time.FORMAT_SHORT);
@@ -685,20 +690,22 @@ class MaterialUi3View extends WatchUi.WatchFace {
         var dayNum = now.day as Number;
         var dateStr = WEEKDAYS[dowIdx] + ", " + MONTHS[monIdx] + " " + dayNum.format("%d");
 
-        dc.setColor(textColor, Graphics.COLOR_TRANSPARENT);
-        var fontDate = _fontDate;
-        if (fontDate != null && (dc has :drawRadialText)) {
-            dc.drawRadialText(
-                (_cx + shiftX + 0.5f).toNumber(),
-                (_cy + shiftY + 0.5f).toNumber(),
-                fontDate,
+        var fontDate = _fontUiBold;
+        if (fontDate != null) {
+            _dateArcCache.drawCached(
+                dc,
+                _cx + shiftX,
+                _cy + shiftY,
+                _battArcR,
+                127.0f,
                 dateStr,
-                Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER,
-                127,
-                _battArcRInt,
-                Graphics.RADIAL_TEXT_DIRECTION_CLOCKWISE
+                fontDate,
+                0,
+                textColor,
+                false
             );
         } else {
+            dc.setColor(textColor, Graphics.COLOR_TRANSPARENT);
             var fbFont = Graphics.FONT_SMALL;
             var fbX = (_w * 0.34f + shiftX).toNumber();
             var fbY = (_h * 0.12f + shiftY).toNumber();
@@ -736,34 +743,38 @@ class MaterialUi3View extends WatchUi.WatchFace {
                 dc.fillCircle(_battCapEX, _battCapEY, _battCapR);
             }
             if (progress > 0.005f) {
-                var fillSpan = (_battArcStartInt - _battArcEndInt).toFloat();
-                var targetEndInt = (_battArcStartInt.toFloat() - fillSpan * progress + 0.5f).toNumber();
-                if (targetEndInt < _battArcEndInt) { targetEndInt = _battArcEndInt; }
-                if (targetEndInt > _battArcStartInt) { targetEndInt = _battArcStartInt; }
-
-                if (targetEndInt != _battFillEndInt) {
-                    _battFillEndInt = targetEndInt;
-                    if (targetEndInt == _battArcEndInt) {
-                        _battFillCapX = _battCapEX;
-                        _battFillCapY = _battCapEY;
-                    } else if (targetEndInt == _battArcStartInt) {
-                        _battFillCapX = _battCapSX;
-                        _battFillCapY = _battCapSY;
-                    } else {
-                        var fRad = Math.toRadians(targetEndInt.toFloat());
-                        _battFillCapX = Math.round(_battCxInt.toFloat() + _battArcRInt.toFloat() * Math.cos(fRad)).toNumber();
-                        _battFillCapY = Math.round(_battCyInt.toFloat() - _battArcRInt.toFloat() * Math.sin(fRad)).toNumber();
-                    }
-                }
-
-                dc.setColor(_cBattArc, Graphics.COLOR_TRANSPARENT);
-                if (targetEndInt < _battArcStartInt) {
-                    dc.setPenWidth(_battPenW);
-                    dc.drawArc(_battCxInt, _battCyInt, _battArcRInt, Graphics.ARC_CLOCKWISE, _battArcStartInt, targetEndInt);
-                    dc.fillCircle(_battCapSX, _battCapSY, _battCapR);
-                    dc.fillCircle(_battFillCapX, _battFillCapY, _battCapR);
+                if (_themeIndex == THEME_MOCHA_COCOA) {
+                    drawTopArcMochaGradient(dc, progress);
                 } else {
-                    dc.fillCircle(_battCapSX, _battCapSY, _battCapR);
+                    var fillSpan = (_battArcStartInt - _battArcEndInt).toFloat();
+                    var targetEndInt = (_battArcStartInt.toFloat() - fillSpan * progress + 0.5f).toNumber();
+                    if (targetEndInt < _battArcEndInt) { targetEndInt = _battArcEndInt; }
+                    if (targetEndInt > _battArcStartInt) { targetEndInt = _battArcStartInt; }
+
+                    if (targetEndInt != _battFillEndInt) {
+                        _battFillEndInt = targetEndInt;
+                        if (targetEndInt == _battArcEndInt) {
+                            _battFillCapX = _battCapEX;
+                            _battFillCapY = _battCapEY;
+                        } else if (targetEndInt == _battArcStartInt) {
+                            _battFillCapX = _battCapSX;
+                            _battFillCapY = _battCapSY;
+                        } else {
+                            var fRad = Math.toRadians(targetEndInt.toFloat());
+                            _battFillCapX = Math.round(_battCxInt.toFloat() + _battArcRInt.toFloat() * Math.cos(fRad)).toNumber();
+                            _battFillCapY = Math.round(_battCyInt.toFloat() - _battArcRInt.toFloat() * Math.sin(fRad)).toNumber();
+                        }
+                    }
+
+                    dc.setColor(_cBattArc, Graphics.COLOR_TRANSPARENT);
+                    if (targetEndInt < _battArcStartInt) {
+                        dc.setPenWidth(_battPenW);
+                        dc.drawArc(_battCxInt, _battCyInt, _battArcRInt, Graphics.ARC_CLOCKWISE, _battArcStartInt, targetEndInt);
+                        dc.fillCircle(_battCapSX, _battCapSY, _battCapR);
+                        dc.fillCircle(_battFillCapX, _battFillCapY, _battCapR);
+                    } else {
+                        dc.fillCircle(_battCapSX, _battCapSY, _battCapR);
+                    }
                 }
             }
         }
@@ -790,25 +801,40 @@ class MaterialUi3View extends WatchUi.WatchFace {
             isAod
         );
 
-        dc.setColor(iconColor, Graphics.COLOR_TRANSPARENT);
-        var fontArc = _fontArc;
-        if (fontArc != null && (dc has :drawRadialText)) {
+        var fontArc = _fontUiBold;
+        if (fontArc != null) {
             var valPx = dc.getTextWidthInPixels(valStr, fontArc).toFloat();
             var valDeg = ((valPx / arcR) * (180.0 / Math.PI)).toFloat();
             var iconOuterRightDeg = iconCenterDeg - iconHalfRightDeg;
             var valCenterDeg = iconOuterRightDeg - gapDeg - (valDeg / 2.0f);
-            var textArcR = _battArcRInt;
-            dc.drawRadialText(
-                (_cx + shiftX + 0.5f).toNumber(),
-                (_cy + shiftY + 0.5f).toNumber(),
-                fontArc,
-                valStr,
-                Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER,
-                (valCenterDeg + 0.5f).toNumber(),
-                textArcR,
-                Graphics.RADIAL_TEXT_DIRECTION_CLOCKWISE
-            );
+            if (isAod) {
+                _topArcCache.drawDirect(
+                    dc,
+                    _cx + shiftX,
+                    _cy + shiftY,
+                    arcR,
+                    valCenterDeg,
+                    valStr,
+                    fontArc,
+                    iconColor,
+                    false
+                );
+            } else {
+                _topArcCache.drawCached(
+                    dc,
+                    _cx + shiftX,
+                    _cy + shiftY,
+                    arcR,
+                    valCenterDeg,
+                    valStr,
+                    fontArc,
+                    0,
+                    iconColor,
+                    false
+                );
+            }
         } else {
+            dc.setColor(iconColor, Graphics.COLOR_TRANSPARENT);
             var fbFont = Graphics.FONT_SMALL;
             var valPx = dc.getTextWidthInPixels(valStr, fbFont).toFloat();
             var valDeg = ((valPx / arcR) * (180.0 / Math.PI)).toFloat();
@@ -825,9 +851,9 @@ class MaterialUi3View extends WatchUi.WatchFace {
     // 3. Main Stacked Solid M3 Expressive Clock + Bottom-Right Seconds Pill
     // -------------------------------------------------------------------------
     private function drawMainClock(dc as Dc, clockTime as System.ClockTime) as Void {
-        var hourStr = formatHour(clockTime.hour);
-        var minStr  = clockTime.min.format("%02d");
-        var secStr  = clockTime.sec.format("%02d");
+        var hourStr = formatHour(_isEditorPreview ? 10 : clockTime.hour);
+        var minStr  = (_isEditorPreview ? 8 : clockTime.min).format("%02d");
+        var secStr  = (_isEditorPreview ? 36 : clockTime.sec).format("%02d");
 
         var col0X = (_w * 0.230f + 0.5f).toNumber();
         var col1X = (_w * 0.422f + 0.5f).toNumber();
@@ -1184,28 +1210,33 @@ class MaterialUi3View extends WatchUi.WatchFace {
             }
         }
         if (progress > 0.005f) {
-            drawWavyArcCCW(dc, baseCx, baseCy, progR, progThick, progStart, activeEnd, progStart, waveAmp, waveLenDeg, waveActCol);
+            if (!isAod && _themeIndex == THEME_MOCHA_COCOA) {
+                drawWavyArcCCWMochaGradient(dc, baseCx, baseCy, progR, progThick, progStart, activeEnd, progEnd, progStart, waveAmp, waveLenDeg);
+            } else {
+                drawWavyArcCCW(dc, baseCx, baseCy, progR, progThick, progStart, activeEnd, progStart, waveAmp, waveLenDeg, waveActCol);
+            }
         }
 
         // Icon + value curved along concentric smile arc centered at 270 deg (Active & AOD synced)
         var txtCol = isAod ? _aodStepTxt : _cStepTxt;
         var bgCol  = isAod ? Graphics.COLOR_BLACK : _cStepBg;
         var iconSz = _w * 0.0320f;
-        var canRadial = (_fontSteps instanceof Graphics.VectorFont) && (dc has :drawRadialText);
+        var fontBot = _fontUiBold;
 
-        if (canRadial) {
+        if (fontBot != null) {
             if (!valStr.equals(_botCacheStr) || _slotBottomWave != _botCacheSlot) {
                 _botCacheStr = valStr;
                 _botCacheSlot = _slotBottomWave;
 
-                var fMeas = _fontSteps;
+                var fMeas = fontBot;
                 var textW = dc.getTextWidthInPixels(valStr, fMeas).toFloat();
                 var iconW = _w * 0.060f;
                 var gapPx = _w * 0.018f;
                 _botUseCompact = false;
-                if ((iconW + gapPx + textW) > (_w * 0.42f) && (_fontWidgetCompact instanceof Graphics.VectorFont)) {
+                var fontBotSm = _fontUiBoldSm;
+                if ((iconW + gapPx + textW) > (_w * 0.42f) && fontBotSm != null) {
                     _botUseCompact = true;
-                    fMeas = _fontWidgetCompact;
+                    fMeas = fontBotSm;
                     textW = dc.getTextWidthInPixels(valStr, fMeas).toFloat();
                 }
 
@@ -1218,7 +1249,7 @@ class MaterialUi3View extends WatchUi.WatchFace {
                 var iconAngleDeg = leftEdgeDeg + (iconSpanDeg * 0.5f);
                 var textAngleDeg = leftEdgeDeg + iconSpanDeg + gapDeg + (textSpanDeg * 0.5f);
 
-                _botTextAngleInt = (textAngleDeg + 0.5f).toNumber();
+                _botTextAngleDeg = textAngleDeg;
                 var iRad = Math.toRadians(iconAngleDeg);
                 _botIconOffX = (_stepTextR * Math.cos(iRad)).toFloat();
                 _botIconOffY = (-_stepTextR * Math.sin(iRad)).toFloat();
@@ -1233,17 +1264,19 @@ class MaterialUi3View extends WatchUi.WatchFace {
                 FieldIcons.drawFieldIcon(dc, _slotBottomWave, ix, iy, iconSz, txtCol, bgCol, isAod, reading);
             }
 
-            var vFont = (_botUseCompact ? _fontWidgetCompact : _fontSteps) as Graphics.VectorFont;
-            dc.setColor(txtCol, Graphics.COLOR_TRANSPARENT);
-            dc.drawRadialText(
-                (baseCx + 0.5f).toNumber(),
-                (baseCy + 0.5f).toNumber(),
-                vFont,
+            var useBotFont = (_botUseCompact && _fontUiBoldSm != null) ? (_fontUiBoldSm as WatchUi.FontResource) : fontBot;
+            var useBotTag = _botUseCompact ? 1 : 0;
+            _botArcCache.drawCached(
+                dc,
+                baseCx,
+                baseCy,
+                _stepTextR,
+                _botTextAngleDeg,
                 valStr,
-                Graphics.TEXT_JUSTIFY_CENTER | Graphics.TEXT_JUSTIFY_VCENTER,
-                _botTextAngleInt,
-                _stepTextRInt,
-                Graphics.RADIAL_TEXT_DIRECTION_COUNTER_CLOCKWISE
+                useBotFont,
+                useBotTag,
+                txtCol,
+                true
             );
         } else {
             var textY   = (baseCy + _r * 0.771f + 0.5f).toNumber();
@@ -1274,6 +1307,125 @@ class MaterialUi3View extends WatchUi.WatchFace {
     // -------------------------------------------------------------------------
     // Arc Drawing Helpers
     // -------------------------------------------------------------------------
+    private function sampleMochaGradient(t as Float) as Number {
+        if (t <= 0.0f) {
+            return MOCHA_GRAD_START;
+        }
+        if (t >= 1.0f) {
+            return MOCHA_GRAD_END;
+        }
+        if (t < 0.5f) {
+            return ColorUtils.mix(MOCHA_GRAD_START, MOCHA_GRAD_MID, t * 2.0f);
+        }
+        return ColorUtils.mix(MOCHA_GRAD_MID, MOCHA_GRAD_END, (t - 0.5f) * 2.0f);
+    }
+
+    // Fixed-track gradient for Mocha Cocoa (#14) top-right arc:
+    // Left (t=0.0, _battArcStartInt) Soft Oat Cream -> Right (t=1.0, _battArcEndInt) Warm Dark Roast Cocoa
+    private function drawTopArcMochaGradient(dc as Dc, progress as Float) as Void {
+        var p = progress;
+        if (p < 0.0f) { p = 0.0f; }
+        if (p > 1.0f) { p = 1.0f; }
+
+        var startDeg = _battArcStartInt.toFloat();
+        var fullSpan = (_battArcStartInt - _battArcEndInt).toFloat();
+        var activeSpan = fullSpan * p;
+
+        dc.setColor(sampleMochaGradient(0.0f), Graphics.COLOR_TRANSPARENT);
+        dc.fillCircle(_battCapSX, _battCapSY, _battCapR);
+        if (activeSpan <= 0.1f) {
+            return;
+        }
+
+        var steps = (activeSpan * 2.0f + 0.5f).toNumber();
+        if (steps < 2) { steps = 2; }
+
+        var cxF = _battCxInt.toFloat();
+        var cyF = _battCyInt.toFloat();
+        var rF  = _battArcRInt.toFloat();
+        var prevX = _battCapSX;
+        var prevY = _battCapSY;
+
+        dc.setPenWidth(_battPenW);
+        for (var i = 1; i <= steps; i++) {
+            var frac = i.toFloat() / steps.toFloat();
+            var deg = startDeg - activeSpan * frac;
+            var rad = Math.toRadians(deg);
+            var px = Math.round(cxF + rF * Math.cos(rad)).toNumber();
+            var py = Math.round(cyF - rF * Math.sin(rad)).toNumber();
+
+            var tSeg = ((i.toFloat() - 0.5f) / steps.toFloat()) * p;
+            dc.setColor(sampleMochaGradient(tSeg), Graphics.COLOR_TRANSPARENT);
+            dc.drawLine(prevX, prevY, px, py);
+
+            prevX = px;
+            prevY = py;
+        }
+
+        dc.setColor(sampleMochaGradient(p), Graphics.COLOR_TRANSPARENT);
+        dc.fillCircle(prevX, prevY, _battCapR);
+    }
+
+    // Fixed-track gradient for Mocha Cocoa (#14) bottom wavy progress bar:
+    // Left (t=0.0, phaseOriginDeg) Soft Oat Cream -> Right (t=1.0, fullEndDeg) Warm Dark Roast Cocoa
+    private function drawWavyArcCCWMochaGradient(
+        dc as Dc,
+        cx as Float,
+        cy as Float,
+        radius as Float,
+        penWidth as Number,
+        startDeg as Float,
+        endDeg as Float,
+        fullEndDeg as Float,
+        phaseOriginDeg as Float,
+        amp as Float,
+        waveLenDeg as Float
+    ) as Void {
+        var span = endDeg - startDeg;
+        if (span <= 0.1f) {
+            return;
+        }
+        var fullSpan = fullEndDeg - phaseOriginDeg;
+        if (fullSpan <= 0.1f) {
+            fullSpan = 1.0f;
+        }
+
+        var capR = (penWidth / 2.0f + 0.35f).toNumber();
+        if (capR < 1) { capR = 1; }
+
+        var steps = (span * 2.2f).toNumber();
+        if (steps < 6) { steps = 6; }
+
+        var prevX = 0;
+        var prevY = 0;
+        var prevDeg = startDeg;
+        dc.setPenWidth(penWidth);
+
+        for (var i = 0; i <= steps; i++) {
+            var deg = startDeg + (span * i.toFloat() / steps.toFloat());
+            var phase = (2.0 * Math.PI * (deg - phaseOriginDeg)) / waveLenDeg;
+            var r = radius + amp * Math.sin(phase);
+            var rad = Math.toRadians(deg);
+            var px = (cx + r * Math.cos(rad)).toNumber();
+            var py = (cy - r * Math.sin(rad)).toNumber();
+
+            if (i > 0) {
+                var midDeg = (prevDeg + deg) * 0.5f;
+                var tSeg = (midDeg - phaseOriginDeg) / fullSpan;
+                dc.setColor(sampleMochaGradient(tSeg), Graphics.COLOR_TRANSPARENT);
+                dc.drawLine(prevX, prevY, px, py);
+            }
+            if (penWidth >= 4 && (i == 0 || i == steps || (i % 2) == 0)) {
+                var tPt = (deg - phaseOriginDeg) / fullSpan;
+                dc.setColor(sampleMochaGradient(tPt), Graphics.COLOR_TRANSPARENT);
+                dc.fillCircle(px, py, capR);
+            }
+            prevX = px;
+            prevY = py;
+            prevDeg = deg;
+        }
+    }
+
     private function drawWavyArcCCW(
         dc as Dc,
         cx as Float,
