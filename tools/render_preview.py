@@ -5,7 +5,7 @@ vivoactive 6 (390x390), Forerunner 265 (416x416), and Venu 3 (454x454).
 Generates under docs/previews/:
   - docs/previews/vivoactive6_active.png  (Active mode 390x390, default Theme 0)
   - docs/previews/vivoactive6_aod.png     (AOD sleep mode 390x390 + OPR burn-in ratio calculation)
-  - docs/previews/themes_overview.png     (showcase grid of all 14 preset palettes #0-#13 with theme ID & names)
+  - docs/previews/themes_overview.png     (showcase grid of all 15 preset palettes #0-#14 with theme ID & names)
 Optional CLI:
   --fr265-sheet <out_path>  Render Forerunner 265 (416x416) 5-panel verification & AOD OPR sheet
 """
@@ -14,14 +14,26 @@ import argparse
 import math
 import os
 import re
+import sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
-BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+TOOLS_DIR = os.path.dirname(os.path.abspath(__file__))
+if TOOLS_DIR not in sys.path:
+    sys.path.insert(0, TOOLS_DIR)
+
+from font_resolver import (
+    configure_cli_overrides,
+    resolve_cjk_bold_font,
+    resolve_ui_bold_font,
+)
+
+BASE_DIR = os.path.dirname(TOOLS_DIR)
 W, H = 390, 390
 CX, CY, R = W / 2.0, H / 2.0, W / 2.0
 THEME_FROST_BLUE = 8
 THEME_CARAMEL_PEACH = 9
+THEME_MOCHA_COCOA = 14
 
 
 def hex_to_rgb(val: int) -> tuple[int, int, int]:
@@ -32,7 +44,7 @@ def mix(c1, c2, t: float):
     return tuple(int(round(a + (b - a) * t)) for a, b in zip(c1, c2))
 
 
-# 14 Fixed Preset Palettes (#0-#13, 100% identical to MaterialUi3View.mc THEME_PALETTES)
+# 15 Fixed Preset Palettes (#0-#14, 100% identical to MaterialUi3View.mc THEME_PALETTES)
 THEME_NAMES = [
     ("0", "Lavender Mono",     "薰衣草紫"),
     ("1", "Mint Lime",         "薄荷青檸綠"),
@@ -48,6 +60,7 @@ THEME_NAMES = [
     ("11", "Warm Stone",       "暖卵石灰"),
     ("12", "Berry Berry Berry Good", "非常莓好"),
     ("13", "Violet Gold",      "紫羅蘭金"),
+    ("14", "Mocha Cocoa",      "摩卡可可"),
 ]
 
 THEME_PALETTES_HEX = [
@@ -149,6 +162,13 @@ THEME_PALETTES_HEX = [
         0xC494FF, 0x210845, 0xFFCA3A, 0x2B0F4E, 0xE6D3FF, 0x2A0B52,
         0x24123D, 0xFFE58F, 0xFFC93C, 0x5A3D82,
     ],
+    # 14: Mocha Cocoa (Velvet Oat Cream x Mocha Cocoa with fixed-track gradient progress bars)
+    [
+        0xF3E6D8, 0xF4E4D4, 0x2C1F1A, 0xF3E6D8,
+        0xF2E2D2, 0xB98060, 0x342119, 0xF5E8DA,
+        0x6D4738, 0xFAF0E6, 0xBC8A6B, 0x26140D, 0xEEDCCD, 0x331B12,
+        0x2A1C16, 0xF3E6D8, 0xE6CEBA, 0x4F392E,
+    ],
 ]
 
 
@@ -156,8 +176,9 @@ def get_theme_colors(theme_idx: int) -> dict:
     idx = theme_idx % len(THEME_PALETTES_HEX)
     p = [hex_to_rgb(c) for c in THEME_PALETTES_HEX[idx]]
     blk = (0, 0, 0)
-    aod_min_scale = 0.75 if idx == THEME_CARAMEL_PEACH else 0.62
-    aod_c2_scale  = 0.75 if idx == THEME_CARAMEL_PEACH else 0.58
+    aod_min_scale = 0.75 if idx == THEME_CARAMEL_PEACH else (0.76 if idx == THEME_MOCHA_COCOA else 0.62)
+    aod_c2_scale  = 0.75 if idx in (THEME_CARAMEL_PEACH, THEME_MOCHA_COCOA) else 0.58
+    aod_c1 = mix(blk, mix(p[8], p[12], 0.35), 0.72) if idx == THEME_MOCHA_COCOA else mix(blk, p[8], 0.56)
     return {
         "date":      p[0],
         "batt_arc":  p[1],
@@ -182,7 +203,7 @@ def get_theme_colors(theme_idx: int) -> dict:
         "aod_batt":   mix(blk, p[3],  0.58),
         "aod_hour":   mix(blk, p[4],  0.62),
         "aod_min":    mix(blk, p[5],  aod_min_scale),
-        "aod_c1":     mix(blk, p[8],  0.56),
+        "aod_c1":     aod_c1,
         "aod_c2":     mix(blk, p[10], aod_c2_scale),
         "aod_c3":     mix(blk, p[12], 0.58),
         "aod_st_txt": mix(blk, p[15], 0.60),
@@ -846,7 +867,7 @@ def render_watchface(
     wx_cx, wx_cy = float(chip_cx), float(top_y + chip_r * 4 + chip_gap * 2 + pill_ry)
 
     # Fonts (_fontDate & _fontArc share the same font family mapping as _fontWidget)
-    f_bld = r"C:\Windows\Fonts\segoeuib.ttf"
+    f_bld = resolve_ui_bold_font()
     font_date           = ImageFont.truetype(f_bld, round(W * 0.066))
     font_arc            = ImageFont.truetype(f_bld, round(W * 0.066))
     font_widget         = ImageFont.truetype(f_bld, round(W * 0.061))
@@ -1107,11 +1128,8 @@ def render_all_8_themes_grid(out_path: str):
     sheet = Image.new("RGBA", (grid_w, grid_h), (18, 19, 24, 255))
     sd = ImageDraw.Draw(sheet)
 
-    # Prefer Microsoft JhengHei Bold for Traditional Chinese labels on Windows
-    zh_font_path = r"C:\Windows\Fonts\msjhbd.ttc"
-    en_font_path = r"C:\Windows\Fonts\segoeuib.ttf"
-    if not os.path.exists(zh_font_path):
-        zh_font_path = en_font_path
+    # Prefer CJK Bold for Traditional Chinese labels (cross-platform auto-detection)
+    zh_font_path = resolve_cjk_bold_font()
 
     f_title = ImageFont.truetype(zh_font_path, 28)
     f_label = ImageFont.truetype(zh_font_path, 20)
@@ -1179,9 +1197,7 @@ def render_compare_ref_sheet(out_path: str, ref_dir: str):
     sheet = Image.new("RGBA", (sheet_w, sheet_h), (18, 19, 24, 255))
     sd = ImageDraw.Draw(sheet)
 
-    zh_font_path = r"C:\Windows\Fonts\msjhbd.ttc"
-    if not os.path.exists(zh_font_path):
-        zh_font_path = r"C:\Windows\Fonts\segoeuib.ttf"
+    zh_font_path = resolve_cjk_bold_font()
     f_title = ImageFont.truetype(zh_font_path, 24)
     f_sub   = ImageFont.truetype(zh_font_path, 18)
 
@@ -1259,7 +1275,7 @@ def render_fr265_verification_sheet(out_path: str) -> dict:
     lit_2358, opr_2358 = compute_aod_opr(aod_2358_nb)
     f_aod_2358 = render_watchface(theme_idx=4, is_aod=True, with_bezel=True, size=sz, **wide_slots)
 
-    # Sweep all 14 themes (#0-#13) at 416x416 for both 10:09 and 23:58
+    # Sweep all 15 themes (#0-#14) at 416x416 for both 10:09 and 23:58
     max_lit_1009, max_opr_1009 = 0.0, 0.0
     max_lit_2358, max_opr_2358 = 0.0, 0.0
     for i in range(len(THEME_PALETTES_HEX)):
@@ -1280,9 +1296,7 @@ def render_fr265_verification_sheet(out_path: str) -> dict:
     sheet = Image.new("RGBA", (sheet_w, sheet_h), (18, 19, 24, 255))
     sd = ImageDraw.Draw(sheet)
 
-    zh_font_path = r"C:\Windows\Fonts\msjhbd.ttc"
-    if not os.path.exists(zh_font_path):
-        zh_font_path = r"C:\Windows\Fonts\segoeuib.ttf"
+    zh_font_path = resolve_cjk_bold_font()
     f_title = ImageFont.truetype(zh_font_path, 30)
     f_sub   = ImageFont.truetype(zh_font_path, 20)
     f_meta  = ImageFont.truetype(zh_font_path, 17)
@@ -1353,7 +1367,10 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="M3 You Watch Face Preview Renderer")
     parser.add_argument("--fr265-sheet", type=str, default="", help="Output path for FR265 (416x416) verification sheet")
     parser.add_argument("--fr265-only", action="store_true", help="Only render the FR265 verification sheet")
+    parser.add_argument("--font", type=str, default=None, help="Explicit font file override (or set M3_FONT_PATH)")
+    parser.add_argument("--font-dir", action="append", default=None, help="Additional font search directory (or set M3_FONT_DIR)")
     args = parser.parse_args()
+    configure_cli_overrides(font_path=args.font, font_dirs=args.font_dir)
 
     if args.fr265_sheet:
         render_fr265_verification_sheet(args.fr265_sheet)
@@ -1376,7 +1393,7 @@ if __name__ == "__main__":
         aod_img.save(aod_path, "PNG")
         print(f"Saved AOD preview to {aod_path} (lit_pixels={lit_pct:.2f}%, weighted_OPR={w_opr:.2f}%)")
 
-        # Also verify OPR across all 14 themes (#0-#13)
+        # Also verify OPR across all 15 themes (#0-#14)
         max_lit, max_opr = 0.0, 0.0
         for i in range(len(THEME_PALETTES_HEX)):
             lp, op = compute_aod_opr(render_watchface(theme_idx=i, is_aod=True, with_bezel=False))
@@ -1384,7 +1401,7 @@ if __name__ == "__main__":
             max_opr = max(max_opr, op)
         print(f"All {len(THEME_PALETTES_HEX)} themes AOD max lit_pixels={max_lit:.2f}%, max weighted_OPR={max_opr:.2f}%")
 
-        # 3. All 14 themes (#0-#13) overview grid
+        # 3. All 15 themes (#0-#14) overview grid
         grid_path = os.path.join(previews_dir, "themes_overview.png")
         render_all_8_themes_grid(grid_path)
 
