@@ -65,6 +65,13 @@ module DataFields {
     const SUB_STRESS   = 2;
     const SUB_RECOVERY = 4;
     const SUB_VO2      = 8;
+    const SUB_SUN      = 16;
+
+    // Stale data timeout thresholds (seconds)
+    const MAX_AGE_HR_SEC           = 600;   // 10 minutes
+    const MAX_AGE_BODY_BATTERY_SEC = 1800;  // 30 minutes
+    const MAX_AGE_STRESS_SEC       = 1800;  // 30 minutes
+    const MAX_AGE_WEATHER_SEC      = 10800; // 3 hours
 
     class FieldReading {
         var fullStr as String = "--";
@@ -82,9 +89,11 @@ module DataFields {
     var _floorsSupported as Boolean or Null = null;
     var _subMask as Number = 0;
 
-    // Complication caches
+    // Complication & sensor caches (with timestamps for stale expiration)
     var _lastBodyBattery as Number or Null = null;
+    var _lastBodyBatterySec as Number or Null = null;
     var _lastStress as Number or Null = null;
+    var _lastStressSec as Number or Null = null;
     var _lastRecoveryHrs as Number or Null = null;
     var _lastVo2Max as Number or Null = null;
 
@@ -97,12 +106,14 @@ module DataFields {
     var _frameDevSettings as System.DeviceSettings or Null = null;
     var _frameStats as System.Stats or Null = null;
 
-    // Daily sunrise / sunset cache (with 60s retry throttle if location unavailable)
+    // Daily sunrise / sunset cache in local seconds since midnight [0..86399]
+    // (60s retry throttle if unavailable; cached Complication Ids avoid per-frame allocations)
     var _sunCacheDayKey as Number = -1;
     var _sunLastTrySec as Number = -1;
     var _sunriseSec as Number or Null = null;
     var _sunsetSec as Number or Null = null;
-    var _tomorrowSunriseSec as Number or Null = null;
+    var _sunriseCompId as Complications.Id or Null = null;
+    var _sunsetCompId as Complications.Id or Null = null;
     var _isNight as Boolean = false;
 
     function supportsFloors() as Boolean {
@@ -170,6 +181,8 @@ module DataFields {
                 needed |= SUB_RECOVERY;
             } else if (fid == DATA_VO2_MAX) {
                 needed |= SUB_VO2;
+            } else if (fid == DATA_SUN_EVENT || fid == DATA_WEATHER) {
+                needed |= SUB_SUN;
             }
         }
         if (needed == _subMask) {
@@ -191,6 +204,14 @@ module DataFields {
             }
             if (Complications has :COMPLICATION_TYPE_VO2MAX_BIKE) {
                 subscribeOne(:COMPLICATION_TYPE_VO2MAX_BIKE, Complications.COMPLICATION_TYPE_VO2MAX_BIKE);
+            }
+        }
+        if ((needed & SUB_SUN) != 0) {
+            if (Complications has :COMPLICATION_TYPE_SUNRISE) {
+                subscribeOne(:COMPLICATION_TYPE_SUNRISE, Complications.COMPLICATION_TYPE_SUNRISE);
+            }
+            if (Complications has :COMPLICATION_TYPE_SUNSET) {
+                subscribeOne(:COMPLICATION_TYPE_SUNSET, Complications.COMPLICATION_TYPE_SUNSET);
             }
         }
         _subMask = needed;
@@ -258,6 +279,33 @@ module DataFields {
         return _frameActInfo;
     }
 
+    function getNowSec() as Number {
+        var nowMoment = (_frameNowMoment != null) ? (_frameNowMoment as Time.Moment) : Time.now();
+        return nowMoment.value();
+    }
+
+    function isStaleMoment(moment as Time.Moment or Null, maxAgeSec as Number) as Boolean {
+        if (moment == null) {
+            return false;
+        }
+        var age = getNowSec() - moment.value();
+        if (age < 0) {
+            return false;
+        }
+        return age > maxAgeSec;
+    }
+
+    function isStaleSec(tsSec as Number or Null, maxAgeSec as Number) as Boolean {
+        if (tsSec == null) {
+            return true;
+        }
+        var age = getNowSec() - tsSec;
+        if (age < 0) {
+            return false;
+        }
+        return age > maxAgeSec;
+    }
+
     function getWeather() as Weather.CurrentConditions or Null {
         if (!_frameWxLoaded) {
             _frameWxLoaded = true;
@@ -272,40 +320,103 @@ module DataFields {
         return _frameWx;
     }
 
+    function getFreshWeatherConditions() as Weather.CurrentConditions or Null {
+        var cc = getWeather();
+        if (cc == null) {
+            return null;
+        }
+        if ((cc has :observationTime) && isStaleMoment(cc.observationTime, MAX_AGE_WEATHER_SEC)) {
+            return null;
+        }
+        return cc;
+    }
+
+    function readSunComplicationLocalSec(sym as Symbol, cType as Complications.Type, isSunrise as Boolean) as Number or Null {
+        try {
+            if ((Toybox has :Complications) && (Complications has :getComplication) && (Complications has sym)) {
+                var cid = isSunrise ? _sunriseCompId : _sunsetCompId;
+                if (cid == null) {
+                    cid = new Complications.Id(cType);
+                    if (isSunrise) {
+                        _sunriseCompId = cid;
+                    } else {
+                        _sunsetCompId = cid;
+                    }
+                }
+                var c = Complications.getComplication(cid);
+                if (c != null) {
+                    var sec = toNumberOrNull(c.value);
+                    if (sec != null && sec >= 0 && sec < 86400) {
+                        return sec;
+                    }
+                }
+            }
+        } catch (ex) {
+        }
+        return null;
+    }
+
+    function momentToLocalSec(m as Time.Moment) as Number or Null {
+        try {
+            var info = Gregorian.info(m, Time.FORMAT_SHORT);
+            var sec = (info.hour as Number) * 3600 + (info.min as Number) * 60 + (info.sec as Number);
+            if (sec >= 0 && sec < 86400) {
+                return sec;
+            }
+        } catch (ex) {
+        }
+        return null;
+    }
+
     function updateSunCacheAndNight(clockTime as System.ClockTime) as Boolean {
         try {
             var nowMoment = (_frameNowMoment != null) ? (_frameNowMoment as Time.Moment) : Time.now();
-            var nowSec = nowMoment.value();
+            var nowEpochSec = nowMoment.value();
+            var nowLocalSec = clockTime.hour * 3600 + clockTime.min * 60 + clockTime.sec;
             var nowInfo = Gregorian.info(nowMoment, Time.FORMAT_SHORT);
             var dayKey = (nowInfo.year as Number) * 10000 + (nowInfo.month as Number) * 100 + (nowInfo.day as Number);
 
+            if (dayKey != _sunCacheDayKey) {
+                _sunriseSec = null;
+                _sunsetSec = null;
+            }
+
             var needRefresh = (dayKey != _sunCacheDayKey) || (_sunriseSec == null) || (_sunsetSec == null);
-            if (needRefresh && (_sunLastTrySec < 0 || (nowSec - _sunLastTrySec) >= 60 || dayKey != _sunCacheDayKey)) {
-                _sunLastTrySec = nowSec;
-                if ((Toybox has :Weather) && (Weather has :getSunrise) && (Weather has :getSunset)) {
+            if (needRefresh && (_sunLastTrySec < 0 || (nowEpochSec - _sunLastTrySec) >= 60 || dayKey != _sunCacheDayKey)) {
+                _sunLastTrySec = nowEpochSec;
+
+                // Priority 1: Toybox.Complications (no Positioning permission required; local seconds since midnight)
+                var srLocal = readSunComplicationLocalSec(:COMPLICATION_TYPE_SUNRISE, Complications.COMPLICATION_TYPE_SUNRISE, true);
+                var ssLocal = readSunComplicationLocalSec(:COMPLICATION_TYPE_SUNSET, Complications.COMPLICATION_TYPE_SUNSET, false);
+
+                // Priority 2 fallback: Weather observationLocationPosition -> Weather.getSunrise / getSunset
+                if ((srLocal == null || ssLocal == null || srLocal >= ssLocal) &&
+                    (Toybox has :Weather) && (Weather has :getSunrise) && (Weather has :getSunset)) {
                     var cond = getWeather();
                     if (cond != null && (cond has :observationLocationPosition)) {
                         var pos = cond.observationLocationPosition;
                         if (pos != null) {
-                            var sr = Weather.getSunrise(pos, nowMoment);
-                            var ss = Weather.getSunset(pos, nowMoment);
-                            if (sr != null && ss != null) {
-                                _sunriseSec = sr.value();
-                                _sunsetSec  = ss.value();
-                                _sunCacheDayKey = dayKey;
-                                var tmrMoment = nowMoment.add(new Time.Duration(86400));
-                                var tmrSr = Weather.getSunrise(pos, tmrMoment);
-                                _tomorrowSunriseSec = (tmrSr != null) ? tmrSr.value() : (_sunriseSec as Number) + 86400;
+                            var srMom = Weather.getSunrise(pos, nowMoment);
+                            var ssMom = Weather.getSunset(pos, nowMoment);
+                            if (srMom != null && ssMom != null) {
+                                srLocal = momentToLocalSec(srMom);
+                                ssLocal = momentToLocalSec(ssMom);
                             }
                         }
                     }
+                }
+
+                if (srLocal != null && ssLocal != null && srLocal < ssLocal) {
+                    _sunriseSec = srLocal;
+                    _sunsetSec = ssLocal;
+                    _sunCacheDayKey = dayKey;
                 }
             }
 
             var srSec = _sunriseSec;
             var ssSec = _sunsetSec;
-            if (dayKey == _sunCacheDayKey && srSec != null && ssSec != null) {
-                return (nowSec < srSec) || (nowSec >= ssSec);
+            if (dayKey == _sunCacheDayKey && srSec != null && ssSec != null && srSec < ssSec) {
+                return (nowLocalSec < srSec) || (nowLocalSec >= ssSec);
             }
         } catch (ex) {
         }
@@ -399,7 +510,7 @@ module DataFields {
         }
 
         if (fieldId == DATA_PRECIP_CHANCE) {
-            var cond = getWeather();
+            var cond = getFreshWeatherConditions();
             if (cond != null && cond.precipitationChance != null) {
                 var pc = cond.precipitationChance as Number;
                 if (pc < 0) { pc = 0; }
@@ -417,7 +528,7 @@ module DataFields {
         }
 
         if (fieldId == DATA_HUMIDITY) {
-            var cond = getWeather();
+            var cond = getFreshWeatherConditions();
             if (cond != null && cond.relativeHumidity != null) {
                 var hu = cond.relativeHumidity as Number;
                 if (hu < 0) { hu = 0; }
@@ -435,7 +546,7 @@ module DataFields {
         }
 
         if (fieldId == DATA_UV_INDEX) {
-            var cond = getWeather();
+            var cond = getFreshWeatherConditions();
             if (cond != null && (cond has :uvIndex) && cond.uvIndex != null) {
                 var uv = Math.round((cond.uvIndex as Numeric).toFloat()).toNumber();
                 if (uv < 0) { uv = 0; }
@@ -452,7 +563,7 @@ module DataFields {
 
         if (fieldId == DATA_MOVE_BAR) {
             var info = getActInfo();
-            if (info != null && info.moveBarLevel != null) {
+            if (info != null && (info has :moveBarLevel) && info.moveBarLevel != null) {
                 var lvl = info.moveBarLevel as Number;
                 if (lvl < 0) { lvl = 0; }
                 if (lvl > 5) { lvl = 5; }
@@ -461,9 +572,6 @@ module DataFields {
                 r.shortStr = s;
                 r.progress = lvl.toFloat() / 5.0f;
                 r.valid = true;
-            } else {
-                r.fullStr = "0/5";
-                r.shortStr = "0/5";
             }
             return r;
         }
@@ -515,7 +623,7 @@ module DataFields {
         }
 
         if (fieldId == DATA_WEATHER) {
-            var cond = getWeather();
+            var cond = getFreshWeatherConditions();
             r.wxCat = _isNight ? WX_CLEAR_NIGHT : WX_CLEAR_DAY;
             r.fullStr = "--°";
             r.shortStr = "--°";
@@ -534,7 +642,7 @@ module DataFields {
         }
 
         if (fieldId == DATA_FEELS_LIKE) {
-            var cond = getWeather();
+            var cond = getFreshWeatherConditions();
             r.fullStr = "--°";
             r.shortStr = "--°";
             if (cond != null && (cond has :feelsLikeTemperature) && cond.feelsLikeTemperature != null) {
@@ -553,10 +661,15 @@ module DataFields {
                 var ds = getDevSettings();
                 var isStatute = (ds != null && ds.distanceUnits == System.UNIT_STATUTE);
                 var val = isStatute ? (cm / 160934.4f) : (cm / 100000.0f);
-                var unit = isStatute ? "m" : "k";
                 var numStr = (val >= 100.0f) ? val.format("%.0f") : val.format("%.1f");
-                r.fullStr = numStr + (isStatute ? "mi" : "km");
-                r.shortStr = numStr + unit;
+                if (isStatute) {
+                    var shortNumStr = (val >= 9.95f) ? val.format("%.0f") : val.format("%.1f");
+                    r.fullStr = numStr + "mi";
+                    r.shortStr = shortNumStr + "mi";
+                } else {
+                    r.fullStr = numStr + "km";
+                    r.shortStr = numStr + "k";
+                }
                 r.valid = true;
             }
             return r;
@@ -576,33 +689,43 @@ module DataFields {
         }
 
         if (fieldId == DATA_SUN_EVENT) {
-            var nowMoment = (_frameNowMoment != null) ? (_frameNowMoment as Time.Moment) : Time.now();
-            var nowSec = nowMoment.value();
+            var nowLocalSec = clockTime.hour * 3600 + clockTime.min * 60 + clockTime.sec;
             var srSec = _sunriseSec;
             var ssSec = _sunsetSec;
-            var tmrSrSec = _tomorrowSunriseSec;
-            var targetSec = null;
-            if (srSec != null && ssSec != null) {
-                if (nowSec < srSec) {
+            if (srSec != null && ssSec != null && srSec < ssSec) {
+                var targetSec = srSec;
+                var daySpan = ssSec - srSec;
+                var nightSpan = 86400 - daySpan;
+                if (nowLocalSec < srSec) {
                     targetSec = srSec;
                     r.isNextSunrise = true;
-                } else if (nowSec < ssSec) {
+                    if (nightSpan > 0) {
+                        var elapsedPre = (86400 - ssSec) + nowLocalSec;
+                        r.progress = clamp01(elapsedPre.toFloat() / nightSpan.toFloat());
+                    }
+                } else if (nowLocalSec < ssSec) {
                     targetSec = ssSec;
                     r.isNextSunrise = false;
+                    if (daySpan > 0) {
+                        r.progress = clamp01((nowLocalSec - srSec).toFloat() / daySpan.toFloat());
+                    }
                 } else {
-                    targetSec = (tmrSrSec != null) ? tmrSrSec : (srSec + 86400);
+                    targetSec = srSec;
                     r.isNextSunrise = true;
+                    if (nightSpan > 0) {
+                        r.progress = clamp01((nowLocalSec - ssSec).toFloat() / nightSpan.toFloat());
+                    }
                 }
-            }
-            if (targetSec != null) {
-                var evInfo = Gregorian.info(new Time.Moment(targetSec), Time.FORMAT_SHORT);
-                var s = formatClockHM(evInfo.hour as Number, evInfo.min as Number);
+                var evHour = (targetSec / 3600) % 24;
+                var evMin = (targetSec % 3600) / 60;
+                var s = formatClockHM(evHour, evMin);
                 r.fullStr = s;
                 r.shortStr = s;
                 r.valid = true;
             } else {
                 r.fullStr = "--:--";
                 r.shortStr = "--:--";
+                r.progress = 0.0f;
                 r.isNextSunrise = _isNight;
             }
             return r;
@@ -707,12 +830,14 @@ module DataFields {
                     var v = toNumberOrNull(c.value);
                     if (v != null) {
                         _lastBodyBattery = v;
+                        _lastBodyBatterySec = getNowSec();
                         return v;
                     }
                 }
             }
         } catch (ex) {
         }
+        var sawStale = false;
         try {
             if ((Toybox has :SensorHistory) && (SensorHistory has :getBodyBatteryHistory)) {
                 var iter = SensorHistory.getBodyBatteryHistory({
@@ -722,9 +847,14 @@ module DataFields {
                 if (iter != null) {
                     var sample = iter.next();
                     while (sample != null) {
+                        if ((sample has :when) && isStaleMoment(sample.when, MAX_AGE_BODY_BATTERY_SEC)) {
+                            sawStale = true;
+                            break;
+                        }
                         if (sample.data != null) {
                             var val = (sample.data as Numeric).toNumber();
                             _lastBodyBattery = val;
+                            _lastBodyBatterySec = ((sample has :when) && sample.when != null) ? sample.when.value() : getNowSec();
                             return val;
                         }
                         sample = iter.next();
@@ -732,6 +862,11 @@ module DataFields {
                 }
             }
         } catch (ex2) {
+        }
+        if (sawStale || isStaleSec(_lastBodyBatterySec, MAX_AGE_BODY_BATTERY_SEC)) {
+            _lastBodyBattery = null;
+            _lastBodyBatterySec = null;
+            return null;
         }
         return _lastBodyBattery;
     }
@@ -744,12 +879,14 @@ module DataFields {
                     var v = toNumberOrNull(c.value);
                     if (v != null && v >= 0) {
                         _lastStress = v;
+                        _lastStressSec = getNowSec();
                         return v;
                     }
                 }
             }
         } catch (ex) {
         }
+        var sawStale = false;
         try {
             if ((Toybox has :SensorHistory) && (SensorHistory has :getStressHistory)) {
                 var iter = SensorHistory.getStressHistory({
@@ -759,10 +896,15 @@ module DataFields {
                 if (iter != null) {
                     var sample = iter.next();
                     while (sample != null) {
+                        if ((sample has :when) && isStaleMoment(sample.when, MAX_AGE_STRESS_SEC)) {
+                            sawStale = true;
+                            break;
+                        }
                         if (sample.data != null) {
                             var val = (sample.data as Numeric).toNumber();
                             if (val >= 0) {
                                 _lastStress = val;
+                                _lastStressSec = ((sample has :when) && sample.when != null) ? sample.when.value() : getNowSec();
                                 return val;
                             }
                         }
@@ -772,6 +914,11 @@ module DataFields {
             }
         } catch (ex2) {
         }
+        if (sawStale || isStaleSec(_lastStressSec, MAX_AGE_STRESS_SEC)) {
+            _lastStress = null;
+            _lastStressSec = null;
+            return null;
+        }
         return _lastStress;
     }
 
@@ -779,7 +926,10 @@ module DataFields {
         try {
             var info = Activity.getActivityInfo();
             if (info != null && info.currentHeartRate != null) {
-                return info.currentHeartRate;
+                var hr = info.currentHeartRate as Number;
+                if (hr > 0) {
+                    return hr;
+                }
             }
         } catch (ex) {
         }
@@ -789,8 +939,14 @@ module DataFields {
                 if (iter != null) {
                     var sample = iter.next();
                     while (sample != null) {
-                        if (sample.heartRate != ActivityMonitor.INVALID_HR_SAMPLE) {
-                            return sample.heartRate;
+                        if ((sample has :when) && isStaleMoment(sample.when, MAX_AGE_HR_SEC)) {
+                            break;
+                        }
+                        if (sample.heartRate != null && sample.heartRate != ActivityMonitor.INVALID_HR_SAMPLE) {
+                            var hrSample = sample.heartRate as Number;
+                            if (hrSample > 0) {
+                                return hrSample;
+                            }
                         }
                         sample = iter.next();
                     }
@@ -824,16 +980,23 @@ module DataFields {
         return _lastRecoveryHrs;
     }
 
+    // Prefer watch-calculated averageRestingHeartRate; fall back to user-configured restingHeartRate
     function readRestingHr() as Number or Null {
         try {
             if (Toybox has :UserProfile) {
                 var prof = UserProfile.getProfile();
                 if (prof != null) {
-                    if ((prof has :restingHeartRate) && prof.restingHeartRate != null) {
-                        return prof.restingHeartRate as Number;
-                    }
                     if ((prof has :averageRestingHeartRate) && prof.averageRestingHeartRate != null) {
-                        return prof.averageRestingHeartRate as Number;
+                        var avgRhr = prof.averageRestingHeartRate as Number;
+                        if (avgRhr > 0) {
+                            return avgRhr;
+                        }
+                    }
+                    if ((prof has :restingHeartRate) && prof.restingHeartRate != null) {
+                        var cfgRhr = prof.restingHeartRate as Number;
+                        if (cfgRhr > 0) {
+                            return cfgRhr;
+                        }
                     }
                 }
             }
@@ -924,12 +1087,11 @@ module DataFields {
 
     function formatCompactCount(val as Number) as String {
         if (val >= 10000) {
-            var k = val.toFloat() / 1000.0f;
-            return k.format("%.0f") + "k";
+            return (val / 1000).format("%d") + "k";
         }
         if (val >= 1000) {
-            var k1 = val.toFloat() / 1000.0f;
-            return k1.format("%.1f") + "k";
+            var tenths = val / 100;
+            return (tenths / 10).format("%d") + "." + (tenths % 10).format("%d") + "k";
         }
         return val.format("%d");
     }
@@ -955,63 +1117,82 @@ module DataFields {
     }
 
     function mapWeatherCategory(condition as Weather.Condition, night as Boolean) as Number {
-        if (condition == Weather.CONDITION_CLEAR ||
-            condition == Weather.CONDITION_FAIR ||
-            condition == Weather.CONDITION_MOSTLY_CLEAR) {
-            return night ? WX_CLEAR_NIGHT : WX_CLEAR_DAY;
+        switch (condition) {
+            case Weather.CONDITION_CLEAR:
+            case Weather.CONDITION_FAIR:
+            case Weather.CONDITION_MOSTLY_CLEAR:
+                return night ? WX_CLEAR_NIGHT : WX_CLEAR_DAY;
+
+            case Weather.CONDITION_PARTLY_CLOUDY:
+            case Weather.CONDITION_PARTLY_CLEAR:
+            case Weather.CONDITION_THIN_CLOUDS:
+                return night ? WX_PCLOUDY_NIGHT : WX_PCLOUDY_DAY;
+
+            case Weather.CONDITION_CLOUDY:
+            case Weather.CONDITION_MOSTLY_CLOUDY:
+                return WX_CLOUDY;
+
+            case Weather.CONDITION_LIGHT_RAIN:
+            case Weather.CONDITION_DRIZZLE:
+            case Weather.CONDITION_SHOWERS:
+            case Weather.CONDITION_LIGHT_SHOWERS:
+            case Weather.CONDITION_SCATTERED_SHOWERS:
+            case Weather.CONDITION_CHANCE_OF_SHOWERS:
+            case Weather.CONDITION_CLOUDY_CHANCE_OF_RAIN:
+            case Weather.CONDITION_UNKNOWN_PRECIPITATION:
+                return WX_SHOWER;
+
+            case Weather.CONDITION_RAIN:
+            case Weather.CONDITION_HEAVY_RAIN:
+            case Weather.CONDITION_HEAVY_SHOWERS:
+            case Weather.CONDITION_FREEZING_RAIN:
+                return WX_RAIN;
+
+            case Weather.CONDITION_THUNDERSTORMS:
+            case Weather.CONDITION_SCATTERED_THUNDERSTORMS:
+            case Weather.CONDITION_CHANCE_OF_THUNDERSTORMS:
+                return WX_TSTORM;
+
+            case Weather.CONDITION_SNOW:
+            case Weather.CONDITION_LIGHT_SNOW:
+            case Weather.CONDITION_HEAVY_SNOW:
+            case Weather.CONDITION_FLURRIES:
+            case Weather.CONDITION_CHANCE_OF_SNOW:
+            case Weather.CONDITION_CLOUDY_CHANCE_OF_SNOW:
+            case Weather.CONDITION_RAIN_SNOW:
+            case Weather.CONDITION_LIGHT_RAIN_SNOW:
+            case Weather.CONDITION_HEAVY_RAIN_SNOW:
+            case Weather.CONDITION_CHANCE_OF_RAIN_SNOW:
+            case Weather.CONDITION_CLOUDY_CHANCE_OF_RAIN_SNOW:
+            case Weather.CONDITION_SLEET:
+            case Weather.CONDITION_HAIL:
+            case Weather.CONDITION_ICE:
+            case Weather.CONDITION_ICE_SNOW:
+            case Weather.CONDITION_WINTRY_MIX:
+                return WX_SNOW;
+
+            case Weather.CONDITION_FOG:
+            case Weather.CONDITION_MIST:
+            case Weather.CONDITION_HAZE:
+            case Weather.CONDITION_HAZY:
+            case Weather.CONDITION_SMOKE:
+            case Weather.CONDITION_DUST:
+            case Weather.CONDITION_SAND:
+            case Weather.CONDITION_SANDSTORM:
+            case Weather.CONDITION_VOLCANIC_ASH:
+                return WX_FOG;
+
+            case Weather.CONDITION_WINDY:
+            case Weather.CONDITION_SQUALL:
+            case Weather.CONDITION_TORNADO:
+            case Weather.CONDITION_HURRICANE:
+            case Weather.CONDITION_TROPICAL_STORM:
+                return WX_WINDY;
+
+            default:
+                // Includes Weather.CONDITION_UNKNOWN
+                return night ? WX_PCLOUDY_NIGHT : WX_PCLOUDY_DAY;
         }
-        if (condition == Weather.CONDITION_PARTLY_CLOUDY ||
-            condition == Weather.CONDITION_PARTLY_CLEAR) {
-            return night ? WX_PCLOUDY_NIGHT : WX_PCLOUDY_DAY;
-        }
-        if (condition == Weather.CONDITION_CLOUDY ||
-            condition == Weather.CONDITION_MOSTLY_CLOUDY) {
-            return WX_CLOUDY;
-        }
-        if (condition == Weather.CONDITION_LIGHT_RAIN ||
-            condition == Weather.CONDITION_DRIZZLE ||
-            condition == Weather.CONDITION_SHOWERS ||
-            condition == Weather.CONDITION_SCATTERED_SHOWERS ||
-            condition == Weather.CONDITION_CHANCE_OF_SHOWERS) {
-            return WX_SHOWER;
-        }
-        if (condition == Weather.CONDITION_RAIN ||
-            condition == Weather.CONDITION_HEAVY_RAIN ||
-            condition == Weather.CONDITION_FREEZING_RAIN) {
-            return WX_RAIN;
-        }
-        if (condition == Weather.CONDITION_THUNDERSTORMS ||
-            condition == Weather.CONDITION_SCATTERED_THUNDERSTORMS ||
-            condition == Weather.CONDITION_CHANCE_OF_THUNDERSTORMS) {
-            return WX_TSTORM;
-        }
-        if (condition == Weather.CONDITION_SNOW ||
-            condition == Weather.CONDITION_LIGHT_SNOW ||
-            condition == Weather.CONDITION_HEAVY_SNOW ||
-            condition == Weather.CONDITION_CHANCE_OF_SNOW ||
-            condition == Weather.CONDITION_RAIN_SNOW ||
-            condition == Weather.CONDITION_CHANCE_OF_RAIN_SNOW ||
-            condition == Weather.CONDITION_SLEET ||
-            condition == Weather.CONDITION_HAIL ||
-            condition == Weather.CONDITION_WINTRY_MIX) {
-            return WX_SNOW;
-        }
-        if (condition == Weather.CONDITION_FOG ||
-            condition == Weather.CONDITION_MIST ||
-            condition == Weather.CONDITION_HAZE ||
-            condition == Weather.CONDITION_SMOKE ||
-            condition == Weather.CONDITION_DUST ||
-            condition == Weather.CONDITION_SAND) {
-            return WX_FOG;
-        }
-        if (condition == Weather.CONDITION_WINDY ||
-            condition == Weather.CONDITION_SQUALL ||
-            condition == Weather.CONDITION_TORNADO ||
-            condition == Weather.CONDITION_HURRICANE ||
-            condition == Weather.CONDITION_TROPICAL_STORM) {
-            return WX_WINDY;
-        }
-        return night ? WX_PCLOUDY_NIGHT : WX_PCLOUDY_DAY;
     }
 
 }
