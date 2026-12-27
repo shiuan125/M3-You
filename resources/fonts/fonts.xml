@@ -5,4 +5,6 @@
     <font id="SecDigits" filename="sec_digits.fnt" antialias="true"/>
     <font id="IconsMd" filename="icons_md.fnt" antialias="true"/>
     <font id="IconsSm" filename="icons_sm.fnt" antialias="true"/>
+    <font id="UiBold" filename="ui_bold.fnt" antialias="true"/>
+    <font id="UiBoldSm" filename="ui_bold_sm.fnt" antialias="true"/>
 </fonts>
