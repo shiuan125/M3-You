@@ -2,7 +2,7 @@
 """
 Generate Garmin Connect IQ Store submission assets & 11-weather monochrome overview
 100% synced with the latest MaterialUi3View.mc / FieldIcons.mc / DataFields.mc:
-  - 9 fixed preset palettes (including #8 Frost Blue diagonal sky/mist blue with crisp black cutout overlap)
+  - 14 fixed preset palettes (#0-#13; store screenshots showcase #0-#8 + AOD)
   - Calibrated top-left curved date, clockwise left->right filling battery arc + tilted battery icon
   - Tighter layered clock overlap (col 0.261/0.443, row 0.383/0.613, strict 1->2->3->4->sec Z-order)
   - Solid-core 8-ray Sun (Active) & hollow wireframe Sun (AOD) + all 11 day/night weather icons
@@ -45,7 +45,7 @@ CX, CY, R = W / 2.0, H / 2.0, W / 2.0
 COLOR_DATE_WEEKEND  = (0xFF, 0x7B, 0x89)
 THEME_FROST_BLUE    = 8
 
-# 9 Fixed Preset Palettes (100% identical to MaterialUi3View.mc THEME_PALETTES)
+# First 9 of 14 Fixed Preset Palettes (#0-#8, used for Connect IQ Store screenshots; full 14 themes #0-#13 in MaterialUi3View.mc)
 THEME_NAMES = [
     ("0", "Lavender Mono",    "薰衣草紫"),
     ("1", "Mint Lime",        "薄荷青檸綠"),
@@ -1103,7 +1103,7 @@ def generate_cover_500(face_img: Image.Image, out_path: str):
 
 
 def generate_hero_banner(face_main: Image.Image, face_left: Image.Image, face_right: Image.Image, out_path: str):
-    """Create 1440x720 Connect IQ Store Hero Banner (M3 You: 9 Themes + 5 Custom Data Slots + AOD)."""
+    """Create 1440x720 Connect IQ Store Hero Banner (M3 You: 14 Themes + 5 Custom Data Slots + AOD)."""
     BW, BH = 1440, 720
     bg = Image.new("RGBA", (BW, BH), (13, 14, 21, 255))
 
@@ -1299,7 +1299,7 @@ if __name__ == "__main__":
     for old_shot in glob.glob(os.path.join(OUT_DIR, "screenshot_*.png")):
         os.remove(old_shot)
 
-    # 10 Store Screenshots (454x454): ALL 9 themes (#0..#8) individually + 1 dedicated AOD screenshot
+    # 10 Store Screenshots (454x454): Featured 9 of 14 themes (#0..#8) individually + 1 dedicated AOD screenshot
     screenshot_configs = [
         ("screenshot_01_theme0_lavender_mono.png", dict(
             theme_idx=0, is_aod=False,

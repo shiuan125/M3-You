@@ -2,14 +2,14 @@
 
 ![M3 You Hero Banner](store_assets/hero_1440x720.png)
 
-一款專為 Garmin AMOLED 圓形錶款打造的 **Material 3 Expressive** 風格錶面，結合 Google Sans Flex 圓潤氣泡雙層重疊時間、柔霧高對比幾何形狀、**13 套精心調校主題配色**、**5 個可自由替換的資料欄位槽位**、**8 種節日彩蛋**，以及專為 AMOLED 防烙印設計的 **空心細線 AOD 模式**。
+一款專為 Garmin AMOLED 圓形錶款打造的 **Material 3 Expressive** 風格錶面，結合 Google Sans Flex 圓潤氣泡雙層重疊時間、柔霧高對比幾何形狀、**14 套精心調校主題配色**、**5 個可自由替換的資料欄位槽位**、**8 種節日彩蛋**，以及專為 AMOLED 防烙印設計的 **空心細線 AOD 模式**。
 
 ---
 
 ## 核心特色
 
-- **13 套 Material 3 主題配色（`#0`–`#12`）**：
-  - 包含經典薰衣草紫、薄荷青檸綠、暖奶油珊瑚橘、櫻花粉丁香紫、薰衣草薄荷、矢車菊藍珊瑚橘、奶油黃薄荷綠、萊姆黃綠長春花紫、冰霧藍、焦糖蜜桃、冷石墨灰、暖卵石灰、非常莓好。
+- **14 套 Material 3 主題配色（`#1`–`#14`）**：
+  - 包含經典薰衣草紫、薄荷青檸綠、暖奶油珊瑚橘、櫻花粉丁香紫、薰衣草薄荷、矢車菊藍珊瑚橘、奶油黃薄荷綠、萊姆黃綠長春花紫、冰霧藍、焦糖蜜桃、冷石墨灰、暖卵石灰、非常莓好、紫羅蘭金。
 - **5 個可替換資料欄位槽位（雙端即時同步）**：
   - 支援 **手機 Connect IQ App** 與 **手錶原生 `Menu2` 設定選單** 單一資料源同步，並妥善協調手錶 `WatchFaceConfig` 樣式切換，不再互相覆蓋。
   - **分機型硬體自動適配**：具備氣壓計的 `Venu 3` 與 `Forerunner 265` 納入 **爬樓層數** 選項；`vivoactive 6` 則於手機與手錶端選單皆自動隱藏不支援的爬樓層欄位。
@@ -26,9 +26,9 @@
 
 ### 自訂資料欄位與專屬 AOD 實機畫面（Venu 3 · 454×454）
 
-| #3 櫻花粉丁香紫（晴夜彎月＋Venu 3 爬樓層） | #5 矢車菊藍珊瑚橘（自訂天氣／雙時區／壓力） | #8 冰霧藍（對角雙色純黑溝＋壓力） | 專屬 AOD（空心細線防烙印） |
+| #4 櫻花粉丁香紫（晴夜彎月＋Venu 3 爬樓層） | #6 矢車菊藍珊瑚橘（自訂天氣／雙時區／壓力） | #9 冰霧藍（對角雙色純黑溝＋壓力） | 專屬 AOD（空心細線防烙印） |
 | :---: | :---: | :---: | :---: |
-| ![Theme 3 Sakura Night](store_assets/screenshot_04_theme3_sakura_lilac.png) | ![Theme 5 Cornflower Coral](store_assets/screenshot_06_theme5_cornflower_coral.png) | ![Theme 8 Frost Blue](store_assets/screenshot_09_theme8_frost_blue.png) | ![AOD Wireframe](store_assets/screenshot_10_aod_wireframe.png) |
+| ![Theme 4 Sakura Night](store_assets/screenshot_04_theme3_sakura_lilac.png) | ![Theme 6 Cornflower Coral](store_assets/screenshot_06_theme5_cornflower_coral.png) | ![Theme 9 Frost Blue](store_assets/screenshot_09_theme8_frost_blue.png) | ![AOD Wireframe](store_assets/screenshot_10_aod_wireframe.png) |
 
 ### 11 種單色幾何日夜天氣圖示（亮屏 vs AOD）
 
@@ -36,23 +36,24 @@
 
 ---
 
-## 13 套固定主題清單（`ThemePreset` 0–12）
+## 14 套固定主題清單（`#1`–`#14`）
 
-| ID | 英文名稱 | 正體中文名稱 | 視覺風格 |
+| 編號 | 英文名稱 | 正體中文名稱 | 視覺風格 |
 | :-: | --- | --- | --- |
-| `0` | Lavender Mono | 薰衣草紫 | 柔霧紫單色層次、霧藍灰天氣膠囊 |
-| `1` | Mint Lime | 薄荷青檸綠 | 清新薄荷綠＋萊姆亮綠 |
-| `2` | Warm Cream Coral | 暖奶油珊瑚橘 | 暖奶油米黃＋珊瑚粉橘 |
-| `3` | Sakura Lilac | 櫻花粉丁香紫 | 櫻花粉紅＋丁香紫 |
-| `4` | Lavender Mint | 薰衣草薄荷 | 柔紫小時＋薄荷綠分鐘（招牌配色） |
-| `5` | Cornflower Coral | 矢車菊藍珊瑚橘 | 矢車菊藍＋珊瑚橘高對比 |
-| `6` | Butter Mint | 奶油黃薄荷綠 | 奶油黃＋薄荷綠清新撞色 |
-| `7` | Lime Periwinkle | 萊姆黃綠長春花紫 | 萊姆黃綠＋長春花藍紫 |
-| `8` | Frost Blue | 冰霧藍 | 對角冰藍／霧海藍交錯＋純黑溝重疊 |
-| `9` | Caramel Peach | 焦糖蜜桃 | 對角暖陶土蜜桃／焦糖棕＋純黑溝重疊、烤焦糖深咖心率形狀、燕麥拿鐵天氣膠囊與深焙咖啡步數底 |
-| `10` | Cool Graphite | 冷石墨灰 | 上下雙色冷藍灰／銀灰小時與分鐘＋純黑溝重疊 |
-| `11` | Warm Stone | 暖卵石灰 | 上下雙色暖灰褐／卵石色小時與分鐘＋純黑溝重疊 |
-| `12` | Berry Berry Berry Good | 非常莓好 | 藍莓霧紫藍小時 × 草莓紅粉分鐘 × 覆盆莓玫瑰紫紅點綴，右側三形狀一形狀一莓果高對比配色 |
+| `1` | Lavender Mono | 薰衣草紫 | 柔霧紫單色層次、霧藍灰天氣膠囊 |
+| `2` | Mint Lime | 薄荷青檸綠 | 清新薄荷綠＋萊姆亮綠 |
+| `3` | Warm Cream Coral | 暖奶油珊瑚橘 | 暖奶油米黃＋珊瑚粉橘 |
+| `4` | Sakura Lilac | 櫻花粉丁香紫 | 櫻花粉紅＋丁香紫 |
+| `5` | Lavender Mint | 薰衣草薄荷 | 柔紫小時＋薄荷綠分鐘（招牌配色） |
+| `6` | Cornflower Coral | 矢車菊藍珊瑚橘 | 矢車菊藍＋珊瑚橘高對比 |
+| `7` | Butter Mint | 奶油黃薄荷綠 | 奶油黃＋薄荷綠清新撞色 |
+| `8` | Lime Periwinkle | 萊姆黃綠長春花紫 | 萊姆黃綠＋長春花藍紫 |
+| `9` | Frost Blue | 冰霧藍 | 對角冰藍／霧海藍交錯＋純黑溝重疊 |
+| `10` | Caramel Peach | 焦糖蜜桃 | 對角暖陶土蜜桃／焦糖棕＋純黑溝重疊、烤焦糖深咖心率形狀、燕麥拿鐵天氣膠囊與深焙咖啡步數底 |
+| `11` | Cool Graphite | 冷石墨灰 | 上下雙色冷藍灰／銀灰小時與分鐘＋純黑溝重疊 |
+| `12` | Warm Stone | 暖卵石灰 | 上下雙色暖灰褐／卵石色小時與分鐘＋純黑溝重疊 |
+| `13` | Berry Berry Berry Good | 非常莓好 | 藍莓霧紫藍小時 × 草莓紅粉分鐘 × 覆盆莓玫瑰紫紅點綴，右側三形狀一形狀一莓果高對比配色 |
+| `14` | Violet Gold | 紫羅蘭金 | 靈感源自湖人經典紫金配色（Forum Purple × Championship Gold），飽滿鮮亮紫羅蘭小時 × 冠軍金黃分鐘 × 紫金高對比三形狀 |
 
 ---
 
@@ -95,14 +96,14 @@ M3-You/
 ├── .gitignore                   # 排除編譯產物、開發者金鑰與暫存檔
 ├── source/                      # Monkey C 核心程式碼
 │   ├── MaterialUi3App.mc        # AppBase 入口、Complications 生命週期與 Menu2 設定掛載
-│   ├── MaterialUi3View.mc       # 主錶面與 AOD 繪製、13 套主題與三解析度版面配置
+│   ├── MaterialUi3View.mc       # 主錶面與 AOD 繪製、14 套主題與三解析度版面配置
 │   ├── DataFields.mc            # 5 槽位資料查詢、單位格式化、Complications 動態訂閱與防呆
 │   ├── FieldIcons.mc            # 純 Dc 向量圖示繪製（Body Battery、Stress、11 種天氣等）
 │   ├── HolidayEggs.mc           # 8 種公曆／農曆節日彩蛋計算與繪製
-│   ├── SettingsMenu.mc          # 手錶端 WatchUi.Menu2 互動設定介面（含 13 套主題選單）
+│   ├── SettingsMenu.mc          # 手錶端 WatchUi.Menu2 互動設定介面（含 14 套主題選單）
 │   └── ColorUtils.mc            # 色彩混合與 AOD 降暗工具
 ├── resources/                   # 預設共用資源（vivoactive 6 基準）
-│   ├── configs/watchface.xml    # 原生手錶編輯器樣式清單（Theme0–Theme12）
+│   ├── configs/watchface.xml    # 原生手錶編輯器樣式清單（Theme0–ThemeVioletGold）
 │   ├── data/device.xml          # 裝置硬體能力旗標（預設無氣壓計）
 │   ├── drawables/               # 啟動圖示（54×54）
 │   ├── fonts/                   # 390×390 BMFont（time_digits / time_outline / time_mask / sec_digits）
@@ -115,10 +116,10 @@ M3-You/
 ├── resources-icon-70/           # Venu 3 70×70 啟動圖示覆蓋（由 monkey.jungle 掛載）
 ├── resources-zht/               # 正體中文語系字串
 ├── store_assets/                # Connect IQ Store 上架圖片（封面、Hero Banner、10 張截圖）
-├── docs/previews/               # 開發預覽圖、改前後對比、#9 焦糖蜜桃展示與主題／天氣圖示總覽
+├── docs/previews/               # 開發預覽圖、改前後對比、#10 焦糖蜜桃展示與主題／天氣圖示總覽
 └── tools/                       # Python 字型生成、本機模擬預覽與上架圖產生腳本
     ├── gen_assets.py            # 生成 BMFont（Active / AOD / SDF Mask）與啟動圖示
-    ├── render_preview.py        # 390×390 / 416×416 / 454×454 1:1 預覽圖與全 13 套主題 AOD OPR 檢測
+    ├── render_preview.py        # 390×390 / 416×416 / 454×454 1:1 預覽圖與全 14 套主題 AOD OPR 檢測
     ├── gen_store_assets.py      # 產出全套 Connect IQ Store 上架圖片
     └── fonts/                   # 字型生成用來源 TTF 與授權全文（OFL.txt）
 ```
