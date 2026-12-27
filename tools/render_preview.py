@@ -5,7 +5,7 @@ vivoactive 6 (390x390), Forerunner 265 (416x416), and Venu 3 (454x454).
 Generates under docs/previews/:
   - docs/previews/vivoactive6_active.png  (Active mode 390x390, default Theme 0)
   - docs/previews/vivoactive6_aod.png     (AOD sleep mode 390x390 + OPR burn-in ratio calculation)
-  - docs/previews/themes_overview.png     (4x3 showcase grid of all 12 preset palettes with theme ID & names)
+  - docs/previews/themes_overview.png     (showcase grid of all 14 preset palettes #0-#13 with theme ID & names)
 Optional CLI:
   --fr265-sheet <out_path>  Render Forerunner 265 (416x416) 5-panel verification & AOD OPR sheet
 """
@@ -32,7 +32,7 @@ def mix(c1, c2, t: float):
     return tuple(int(round(a + (b - a) * t)) for a, b in zip(c1, c2))
 
 
-# 12 Fixed Preset Palettes (100% identical to MaterialUi3View.mc THEME_PALETTES)
+# 14 Fixed Preset Palettes (#0-#13, 100% identical to MaterialUi3View.mc THEME_PALETTES)
 THEME_NAMES = [
     ("0", "Lavender Mono",     "薰衣草紫"),
     ("1", "Mint Lime",         "薄荷青檸綠"),
@@ -47,6 +47,7 @@ THEME_NAMES = [
     ("10", "Cool Graphite",    "冷石墨灰"),
     ("11", "Warm Stone",       "暖卵石灰"),
     ("12", "Berry Berry Berry Good", "非常莓好"),
+    ("13", "Violet Gold",      "紫羅蘭金"),
 ]
 
 THEME_PALETTES_HEX = [
@@ -96,7 +97,7 @@ THEME_PALETTES_HEX = [
     [
         0xF5EFDC, 0xB0E5C9, 0x2B2D28, 0xB4E1C9,
         0xFDE28E, 0x8FDDAD, 0xE4F8E6, 0x13311F,
-        0xA8E4C2, 0x0B3B23, 0xFEEBB1, 0xCB663F, 0xA1D7D5, 0x013142,
+        0xA8E4C2, 0x0B3B23, 0xFEEBB1, 0x9E3F1B, 0xA1D7D5, 0x013142,
         0x143826, 0xDFF2DE, 0xF5E29C, 0x546849,
     ],
     # 7: Lime Periwinkle
@@ -141,12 +142,22 @@ THEME_PALETTES_HEX = [
         0xA6BCFF, 0x1B265C, 0xFF99AE, 0x591225, 0xE292CC, 0x441038,
         0x221933, 0xF8E4EE, 0xA3B8FF, 0x4B355C,
     ],
+    # 13: Violet Gold (LA Lakers Forum Purple x Championship Gold)
+    [
+        0xF5E6A8, 0xFFC93C, 0x331E4D, 0xF7E9B2,
+        0xBD8AFF, 0xFFC837, 0xFFD86B, 0x270C4D,
+        0xC494FF, 0x210845, 0xFFCA3A, 0x2B0F4E, 0xE6D3FF, 0x2A0B52,
+        0x24123D, 0xFFE58F, 0xFFC93C, 0x5A3D82,
+    ],
 ]
 
 
 def get_theme_colors(theme_idx: int) -> dict:
-    p = [hex_to_rgb(c) for c in THEME_PALETTES_HEX[theme_idx % len(THEME_PALETTES_HEX)]]
+    idx = theme_idx % len(THEME_PALETTES_HEX)
+    p = [hex_to_rgb(c) for c in THEME_PALETTES_HEX[idx]]
     blk = (0, 0, 0)
+    aod_min_scale = 0.75 if idx == THEME_CARAMEL_PEACH else 0.62
+    aod_c2_scale  = 0.75 if idx == THEME_CARAMEL_PEACH else 0.58
     return {
         "date":      p[0],
         "batt_arc":  p[1],
@@ -170,9 +181,9 @@ def get_theme_colors(theme_idx: int) -> dict:
         "aod_date":   mix(blk, p[0],  0.64),
         "aod_batt":   mix(blk, p[3],  0.58),
         "aod_hour":   mix(blk, p[4],  0.62),
-        "aod_min":    mix(blk, p[5],  0.62),
+        "aod_min":    mix(blk, p[5],  aod_min_scale),
         "aod_c1":     mix(blk, p[8],  0.56),
-        "aod_c2":     mix(blk, p[10], 0.58),
+        "aod_c2":     mix(blk, p[10], aod_c2_scale),
         "aod_c3":     mix(blk, p[12], 0.58),
         "aod_st_txt": mix(blk, p[15], 0.60),
         "aod_w_act":  mix(blk, p[16], 0.58),
@@ -1248,7 +1259,7 @@ def render_fr265_verification_sheet(out_path: str) -> dict:
     lit_2358, opr_2358 = compute_aod_opr(aod_2358_nb)
     f_aod_2358 = render_watchface(theme_idx=4, is_aod=True, with_bezel=True, size=sz, **wide_slots)
 
-    # Sweep all 9 themes at 416x416 for both 10:09 and 23:58
+    # Sweep all 14 themes (#0-#13) at 416x416 for both 10:09 and 23:58
     max_lit_1009, max_opr_1009 = 0.0, 0.0
     max_lit_2358, max_opr_2358 = 0.0, 0.0
     for i in range(len(THEME_PALETTES_HEX)):
@@ -1365,7 +1376,7 @@ if __name__ == "__main__":
         aod_img.save(aod_path, "PNG")
         print(f"Saved AOD preview to {aod_path} (lit_pixels={lit_pct:.2f}%, weighted_OPR={w_opr:.2f}%)")
 
-        # Also verify OPR across all 12 themes
+        # Also verify OPR across all 14 themes (#0-#13)
         max_lit, max_opr = 0.0, 0.0
         for i in range(len(THEME_PALETTES_HEX)):
             lp, op = compute_aod_opr(render_watchface(theme_idx=i, is_aod=True, with_bezel=False))
@@ -1373,7 +1384,7 @@ if __name__ == "__main__":
             max_opr = max(max_opr, op)
         print(f"All {len(THEME_PALETTES_HEX)} themes AOD max lit_pixels={max_lit:.2f}%, max weighted_OPR={max_opr:.2f}%")
 
-        # 3. All 12 themes 4x3 overview grid
+        # 3. All 14 themes (#0-#13) overview grid
         grid_path = os.path.join(previews_dir, "themes_overview.png")
         render_all_8_themes_grid(grid_path)
 

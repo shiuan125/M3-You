@@ -14,6 +14,7 @@
             <style id="10" label="@Strings.Theme10"/>
             <style id="11" label="@Strings.Theme11"/>
             <style id="12" label="@Strings.Theme12"/>
+            <style id="13" label="@Strings.ThemeVioletGold"/>
         </styles>
     </watchface-config>
 </resources>

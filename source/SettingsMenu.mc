@@ -25,6 +25,7 @@ module SettingsMenu {
         if (idx == 10) { return loadStr(Rez.Strings.Theme10); }
         if (idx == 11) { return loadStr(Rez.Strings.Theme11); }
         if (idx == 12) { return loadStr(Rez.Strings.Theme12); }
+        if (idx == 13) { return loadStr(Rez.Strings.ThemeVioletGold); }
         return loadStr(Rez.Strings.Theme0);
     }
 
@@ -140,7 +141,7 @@ module SettingsMenu {
         var activeMark = loadStr(Rez.Strings.On);
 
         if (kind == :theme) {
-            for (var t = 0; t < 13; t++) {
+            for (var t = 0; t < 14; t++) {
                 var mark = (t == currentVal) ? activeMark : null;
                 sub.addItem(new WatchUi.MenuItem(getThemeLabel(t), mark, t, null));
                 if (t == currentVal) { focusIdx = itemIdx; }

@@ -12,16 +12,17 @@ import Toybox.WatchUi;
 
 class MaterialUi3View extends WatchUi.WatchFace {
     // -------------------------------------------------------------------------
-    // Fixed 12 Material 3 Expressive Preset Palettes
+    // Fixed 14 Material 3 Expressive Preset Palettes (#0-#13)
     // Layout per palette (18 entries):
     // [0] dateColor, [1] battArcColor, [2] battTrackColor, [3] battTextColor,
     // [4] hourColor, [5] minColor, [6] secPillBg, [7] secPillText,
     // [8] chip1Bg, [9] chip1Fg, [10] chip2Bg, [11] chip2Fg, [12] chip3Bg, [13] chip3Fg,
     // [14] stepCapsuleBg, [15] stepTextColor, [16] stepWaveActive, [17] stepWaveTrack
     // -------------------------------------------------------------------------
-    private const THEME_COUNT = 13;
     private const THEME_FROST_BLUE = 8;
     private const THEME_CARAMEL_PEACH = 9;
+    private const THEME_VIOLET_GOLD = 13;
+    private const THEME_COUNT = THEME_VIOLET_GOLD + 1;
     private const STORAGE_LAST_WFC_STYLE = "LastWfcStyleId";
 
     private const THEME_PALETTES as Array<Array<Number>> = [
@@ -71,7 +72,7 @@ class MaterialUi3View extends WatchUi.WatchFace {
         [
             0xF5EFDC, 0xB0E5C9, 0x2B2D28, 0xB4E1C9,
             0xFDE28E, 0x8FDDAD, 0xE4F8E6, 0x13311F,
-            0xA8E4C2, 0x0B3B23, 0xFEEBB1, 0xCB663F, 0xA1D7D5, 0x013142,
+            0xA8E4C2, 0x0B3B23, 0xFEEBB1, 0x9E3F1B, 0xA1D7D5, 0x013142,
             0x143826, 0xDFF2DE, 0xF5E29C, 0x546849
         ],
         // 7: Lime Periwinkle
@@ -115,6 +116,13 @@ class MaterialUi3View extends WatchUi.WatchFace {
             0x9BB4FF, 0xFF8FA6, 0xE57CC0, 0x320D28,
             0xA6BCFF, 0x1B265C, 0xFF99AE, 0x591225, 0xE292CC, 0x441038,
             0x221933, 0xF8E4EE, 0xA3B8FF, 0x4B355C
+        ],
+        // 13: Violet Gold (LA Lakers Forum Purple x Championship Gold)
+        [
+            0xF5E6A8, 0xFFC93C, 0x331E4D, 0xF7E9B2,
+            0xBD8AFF, 0xFFC837, 0xFFD86B, 0x270C4D,
+            0xC494FF, 0x210845, 0xFFCA3A, 0x2B0F4E, 0xE6D3FF, 0x2A0B52,
+            0x24123D, 0xFFE58F, 0xFFC93C, 0x5A3D82
         ]
     ];
 
@@ -389,12 +397,14 @@ class MaterialUi3View extends WatchUi.WatchFace {
         _cWaveTrk = p[17];
 
         // Compute muted low-OPR AOD colors matching the AOD reference artwork
+        var aodMinScale   = (idx == THEME_CARAMEL_PEACH) ? 0.75f : 0.62f;
+        var aodChip2Scale = (idx == THEME_CARAMEL_PEACH) ? 0.75f : 0.58f;
         _aodDate    = ColorUtils.mix(0x000000, _cDate,    0.64f);
         _aodBatt    = ColorUtils.mix(0x000000, _cBattTxt, 0.58f);
         _aodHour    = ColorUtils.mix(0x000000, _cHour,    0.62f);
-        _aodMin     = ColorUtils.mix(0x000000, _cMin,     0.62f);
+        _aodMin     = ColorUtils.mix(0x000000, _cMin,     aodMinScale);
         _aodChip1   = ColorUtils.mix(0x000000, _cChip1Bg, 0.56f);
-        _aodChip2   = ColorUtils.mix(0x000000, _cChip2Bg, 0.58f);
+        _aodChip2   = ColorUtils.mix(0x000000, _cChip2Bg, aodChip2Scale);
         _aodChip3   = ColorUtils.mix(0x000000, _cChip3Bg, 0.58f);
         _aodStepTxt = ColorUtils.mix(0x000000, _cStepTxt, 0.60f);
         _aodWaveAct = ColorUtils.mix(0x000000, _cWaveAct, 0.58f);
