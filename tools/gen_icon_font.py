@@ -35,7 +35,7 @@ FIELD_NAMES = [
     "PRECIP_CHANCE",  # 4  : E / e
     "HUMIDITY",       # 5  : F / f
     "UV_INDEX",       # 6  : G / g
-    "MOVE_BAR",       # 7  : H / h  (v5 finalized: enlarged top-left clock + swivel chair + rising stepping figure)
+    "MOVE_BAR",       # 7  : H / h  (v6 finalized: swivel chair + rising stepping figure, no clock)
     "CALORIES",       # 8  : I / i
     "FLOORS",         # 9  : J / j
     "HEART_RATE",     # 10 : K / k
@@ -351,12 +351,12 @@ def draw_uv_sun(d, cx, cy, sz, is_aod, ss):
 
 
 def draw_move_bar(d, cx, cy, sz, is_aod, ss):
-    """Exact v5 finalized Move Alert icon: top-left enlarged clock + bottom-left swivel chair + rising stepping figure."""
+    """Exact v6 finalized Move Alert icon: left rounded swivel chair + T-base & center-right rising stepping figure (no clock)."""
     if not is_aod:
-        chair_w = max(1.9 * ss, sz * 0.13)
-        torso_w = max(2.1 * ss, sz * 0.15)
-        arm_w   = max(1.7 * ss, sz * 0.11)
-        thin_w  = max(1.25 * ss, sz * 0.09)
+        chair_w = max(2.0 * ss, sz * 0.14)
+        torso_w = max(2.2 * ss, sz * 0.16)
+        arm_w   = max(1.8 * ss, sz * 0.12)
+        thin_w  = max(1.35 * ss, sz * 0.10)
     else:
         chair_w = _aod_w(ss, thin=True)
         torso_w = _aod_w(ss, thin=True)
@@ -364,49 +364,41 @@ def draw_move_bar(d, cx, cy, sz, is_aod, ss):
         thin_w  = _aod_w(ss, thin=True)
     caps = not is_aod
 
-    # 1. Top-left enlarged clock: hollow circle + 12:00 & ~4:30 hands
-    clk_x = cx - sz * 0.42
-    clk_y = cy - sz * 0.58
-    clk_r = max(3.6 * ss, sz * 0.33)
-    _draw_circle(d, clk_x, clk_y, clk_r, thin_w)
-    _draw_seg(d, clk_x, clk_y, clk_x, clk_y - clk_r * 0.60, thin_w, round_caps=caps)
-    _draw_seg(d, clk_x, clk_y, clk_x + clk_r * 0.46, clk_y + clk_r * 0.46, thin_w, round_caps=caps)
-
-    # 2. Bottom-left swivel chair: tilted rounded L backrest/seat + T pedestal
-    ch_top_x, ch_top_y   = cx - sz * 0.78, cy - sz * 0.02
-    ch_cor_x, ch_cor_y   = cx - sz * 0.66, cy + sz * 0.44
-    ch_seat_x, ch_seat_y = cx - sz * 0.54, cy + sz * 0.52
-    ch_end_x             = cx - sz * 0.08
-    ch_mid_x             = cx - sz * 0.38
-    ch_base_y            = cy + sz * 0.86
+    # 1. Left swivel chair: tilted rounded L backrest/seat + T pedestal (centered & enlarged ~13%)
+    ch_top_x, ch_top_y   = cx - sz * 0.84, cy - sz * 0.17
+    ch_cor_x, ch_cor_y   = cx - sz * 0.70, cy + sz * 0.35
+    ch_seat_x, ch_seat_y = cx - sz * 0.57, cy + sz * 0.44
+    ch_end_x             = cx - sz * 0.06
+    ch_mid_x             = cx - sz * 0.39
+    ch_base_y            = cy + sz * 0.82
     _draw_seg(d, ch_top_x,  ch_top_y,  ch_cor_x,  ch_cor_y,  chair_w, round_caps=caps)
     _draw_seg(d, ch_cor_x,  ch_cor_y,  ch_seat_x, ch_seat_y, chair_w, round_caps=caps)
     _draw_seg(d, ch_seat_x, ch_seat_y, ch_end_x,  ch_seat_y, chair_w, round_caps=caps)
     _draw_seg(d, ch_mid_x,  ch_seat_y, ch_mid_x,  ch_base_y, thin_w,  round_caps=False)
-    _draw_seg(d, cx - sz * 0.64, ch_base_y, cx - sz * 0.12, ch_base_y, thin_w, round_caps=caps)
+    _draw_seg(d, cx - sz * 0.68, ch_base_y, cx - sz * 0.10, ch_base_y, thin_w, round_caps=caps)
 
-    # 3. Center-right rising stepping figure
-    hx = cx + sz * 0.32
-    hy = cy - sz * 0.48
-    hr = max(2.0 * ss, sz * 0.18)
+    # 2. Center-right rising stepping figure (foot aligned with chair T-base)
+    hx = cx + sz * 0.40
+    hy = cy - sz * 0.68
+    hr = max(2.2 * ss, sz * 0.20)
     if not is_aod:
         _fill_circle(d, hx, hy, hr)
     else:
         _draw_circle(d, hx, hy, hr, thin_w)
 
-    sh_x, sh_y       = cx + sz * 0.24, cy - sz * 0.16
-    l_elb_x, l_elb_y = cx - sz * 0.04, cy - sz * 0.04
-    r_elb_x, r_elb_y = cx + sz * 0.46, cy + sz * 0.06
+    sh_x, sh_y       = cx + sz * 0.31, cy - sz * 0.33
+    l_elb_x, l_elb_y = cx - sz * 0.01, cy - sz * 0.19
+    r_elb_x, r_elb_y = cx + sz * 0.56, cy - sz * 0.08
     _draw_seg(d, sh_x, sh_y, l_elb_x, l_elb_y, arm_w, round_caps=caps)
-    _draw_seg(d, l_elb_x, l_elb_y, cx - sz * 0.20, cy + sz * 0.18, arm_w, round_caps=caps)
+    _draw_seg(d, l_elb_x, l_elb_y, cx - sz * 0.18, cy + sz * 0.06, arm_w, round_caps=caps)
     _draw_seg(d, sh_x, sh_y, r_elb_x, r_elb_y, arm_w, round_caps=caps)
-    _draw_seg(d, r_elb_x, r_elb_y, cx + sz * 0.72, cy + sz * 0.20, arm_w, round_caps=caps)
+    _draw_seg(d, r_elb_x, r_elb_y, cx + sz * 0.85, cy + sz * 0.08, arm_w, round_caps=caps)
 
-    hip_x, hip_y   = cx + sz * 0.14, cy + sz * 0.28
-    knee_x, knee_y = cx + sz * 0.40, cy + sz * 0.52
+    hip_x, hip_y   = cx + sz * 0.20, cy + sz * 0.17
+    knee_x, knee_y = cx + sz * 0.49, cy + sz * 0.44
     _draw_seg(d, sh_x, sh_y, hip_x, hip_y, torso_w, round_caps=caps)
     _draw_seg(d, hip_x, hip_y, knee_x, knee_y, torso_w, round_caps=caps)
-    _draw_seg(d, knee_x, knee_y, cx + sz * 0.46, ch_base_y, torso_w, round_caps=caps)
+    _draw_seg(d, knee_x, knee_y, cx + sz * 0.56, ch_base_y, torso_w, round_caps=caps)
 
 
 def draw_flame(d, cx, cy, sz, is_aod, ss):
