@@ -28,7 +28,7 @@ Outputs:
   - store_assets/screenshot_13_theme11_warm_stone.png     (454x454, Theme #11 Warm Stone)
   - store_assets/screenshot_14_theme12_berry_good.png     (454x454, Theme #12 Berry Berry Berry Good)
   - store_assets/screenshot_15_theme13_violet_gold.png    (454x454, Theme #13 Violet Gold)
-  - store_assets/screenshot_16_theme14_mocha_cocoa.png    (454x454, Theme #14 Mocha Cocoa Fixed-Track Gradient)
+  - store_assets/screenshot_16_theme14_mocha_cocoa.png    (454x454, Theme #14 Mocha Cocoa)
   - docs/previews/themes_overview.png                     (All 15 Themes Real Simulator Capture Overview, 5x3 grid)
 """
 
@@ -230,7 +230,7 @@ def generate_themes_15_overview(sim_dir: str, out_path: str):
     )
     sd.text(
         (sheet_w // 2, 72),
-        "100% Garmin Connect IQ 模擬器（vívoactive 6 · 390×390）最新 .prg 真實渲染截圖 · 含 #15 摩卡可可固定軌道漸層",
+        "100% Garmin Connect IQ 模擬器（vívoactive 6 · 390×390）最新 .prg 真實渲染截圖 · 全系列 15 套單色主題",
         font=f_sub,
         fill=(166, 174, 194, 255),
         anchor="mm",
@@ -317,7 +317,7 @@ if __name__ == "__main__":
     # Hero Banner 1440x720:
     #   Left  = Theme #8 Frost Blue (Diagonal Black-Groove + Custom Athlete Metrics)
     #   Main  = Theme #4 Lavender Mint (Signature Default 5 Slots)
-    #   Right = Theme #14 Mocha Cocoa (Latest 15th Theme with Fixed-Track Gradient)
+    #   Right = Theme #14 Mocha Cocoa (Latest 15th Theme)
     generate_hero_banner(
         faces_by_idx[4],
         faces_by_idx[8],

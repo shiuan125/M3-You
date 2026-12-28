@@ -9,7 +9,7 @@
 ## 核心特色
 
 - **15 套 Material 3 主題配色（`#1`–`#15`）**：
-  - 涵蓋薰衣草紫、薄荷青檸綠、暖奶油珊瑚橘、櫻花粉丁香紫、薰衣草薄荷、矢車菊藍珊瑚橘、奶油黃薄荷綠、萊姆黃綠長春花紫、冰霧藍、焦糖蜜桃、冷石墨灰、暖卵石灰、非常莓好、紫羅蘭金，以及全新第 15 套 **摩卡可可**（專屬「柔霧燕麥米 → 絲絨摩卡棕 → 暖深焙可可」固定軌道漸層進度條，純即時 RGB 插值、零額外 RAM 配置）。
+  - 涵蓋薰衣草紫、薄荷青檸綠、暖奶油珊瑚橘、櫻花粉丁香紫、薰衣草薄荷、矢車菊藍珊瑚橘、奶油黃薄荷綠、萊姆黃綠長春花紫、冰霧藍、焦糖蜜桃、冷石墨灰、暖卵石灰、非常莓好、紫羅蘭金，以及全新第 15 套 **摩卡可可**（柔霧燕麥米搭絲絨摩卡棕與暖深焙可可色調）。
 - **5 個可替換資料欄位槽位（雙端即時同步）**：
   - 支援 **手機 Connect IQ App** 與 **手錶原生 `Menu2` 設定選單** 單一資料源同步，並妥善協調手錶 `WatchFaceConfig` 樣式切換，不再互相覆蓋。
   - **分機型硬體自動適配**：具備氣壓計的 `Venu 3` 與 `Forerunner 265` 納入 **爬樓層數** 選項；`vívoactive 6` 則於手機與手錶端選單皆自動隱藏不支援的爬樓層欄位。
@@ -31,7 +31,7 @@
 
 ---
 
-## 15 套固定主題清單（`#1`–`#15`）
+## 15 套固定主題清單（`#1`–`#15`，程式與設定檔內部索引對應 `0`–`14`）
 
 | 編號 | 英文名稱 | 正體中文名稱 | 視覺風格 |
 | :-: | --- | --- | --- |
@@ -86,13 +86,13 @@ M3-You/
 ├── manifest.xml                 # Connect IQ App 清單、目標機型、權限與語系設定
 ├── monkey.jungle                # 編譯與裝置資源覆蓋設定
 ├── LICENSE                      # GNU General Public License v3.0 授權全文
+├── licenses/                    # 第三方開源授權原文（APACHE-2.0.txt、OFL-1.1.txt）
 ├── README.md                    # 專案說明文件
 ├── THIRD_PARTY_LICENSES.md      # 第三方字型與授權完整盤點清單
-├── THIRD_PARTY_NOTICES.md       # 第三方字型版權與開源授權聲明
 ├── .gitignore                   # 排除編譯產物、開發者金鑰與暫存檔
 ├── source/                      # Monkey C 核心程式碼
 │   ├── MaterialUi3App.mc        # AppBase 入口、Complications 生命週期、編輯器模式偵測與 Menu2 掛載
-│   ├── MaterialUi3View.mc       # 主錶面與 AOD 繪製、15 套主題（含 #15 摩卡可可漸層）與三解析度版面
+│   ├── MaterialUi3View.mc       # 主錶面與 AOD 繪製、15 套主題與三解析度版面
 │   ├── CurvedTextCache.mc       # 做法 3B 雙弧離屏緩衝快取（左上日期弧與右上進度值弧）
 │   ├── DataFields.mc            # 5 槽位資料查詢、54/54 天氣映射、39 時區遷移、Complications 日出日落與防呆
 │   ├── FieldIcons.mc            # 32 種 Icon BMFont 查詢繪製與動態向量圖示（電池、日夜天氣備援等）
@@ -144,7 +144,7 @@ M3-You/
 
 - `Copyright (C) 2026 shiuan125`
 - 完整授權條文請參閱 [LICENSE](LICENSE)。
-- 第三方字型來源與原授權歸屬請參閱 [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md)（SIL OFL 1.1 全文見 [tools/fonts/OFL.txt](tools/fonts/OFL.txt)）。
+- 第三方字型來源與原授權歸屬請參閱 [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md)（完整授權原文見 [licenses/OFL-1.1.txt](licenses/OFL-1.1.txt) 與 [licenses/APACHE-2.0.txt](licenses/APACHE-2.0.txt)）。
 
 This project's source code is licensed under the **GNU General Public License v3.0 (GPL-3.0)** — `Copyright (C) 2026 shiuan125`. See [LICENSE](LICENSE) for the full license text and [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) for third-party font attributions and licenses.
 
