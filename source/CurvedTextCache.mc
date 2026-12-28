@@ -26,6 +26,18 @@ class CurvedTextCache {
     private static var _sharedScratchW as Number = 0;
     private static var _sharedScratchH as Number = 0;
 
+    // Shared AffineTransform singleton + drawBitmap2 options (setToTranslation resets all 6 elements)
+    private static var _sharedXform as Graphics.AffineTransform or Null = null;
+    private static var _sharedDrawOpts as { :transform as Graphics.AffineTransform, :filterMode as Graphics.FilterMode } or Null = null;
+
+    // Shared reusable scratch arrays for glyph layout (grow-on-demand, zero steady-state allocations)
+    private static var _sharedCap as Number = 0;
+    private static var _sharedChars as Array<String or Null> = [] as Array<String or Null>;
+    private static var _sharedCharWidths as Array<Float> = [] as Array<Float>;
+    private static var _sharedGlyphRelX as Array<Float> = [] as Array<Float>;
+    private static var _sharedGlyphRelY as Array<Float> = [] as Array<Float>;
+    private static var _sharedGlyphRot as Array<Float> = [] as Array<Float>;
+
     private var _bufRef as Graphics.BufferedBitmapReference or Null = null;
     private var _bufW as Number = 0;
     private var _bufH as Number = 0;
@@ -175,12 +187,15 @@ class CurvedTextCache {
             return null;
         }
 
-        // Measure per-character widths and total arc span
-        var charWidths = new Array<Float>[len];
+        // Measure per-character widths and total arc span into shared reusable scratch arrays
+        ensureGlyphScratchCapacity(len);
+        var chars = _sharedChars;
+        var charWidths = _sharedCharWidths;
         var totalW = 0.0f;
         var maxCharW = 1;
         for (var i = 0; i < len; i++) {
             var sub = text.substring(i, i + 1);
+            chars[i] = sub;
             var cw = (sub != null) ? dc.getTextWidthInPixels(sub, font) : 0;
             charWidths[i] = cw.toFloat();
             totalW += cw.toFloat();
@@ -204,9 +219,9 @@ class CurvedTextCache {
         var hasVisible = false;
 
         var hh = fontH * 0.5f + 1.0f;
-        var glyphRelX = new Array<Float>[len];
-        var glyphRelY = new Array<Float>[len];
-        var glyphRot  = new Array<Float>[len];
+        var glyphRelX = _sharedGlyphRelX;
+        var glyphRelY = _sharedGlyphRelY;
+        var glyphRot  = _sharedGlyphRot;
 
         for (var i = 0; i < len; i++) {
             var cwF = charWidths[i];
@@ -224,7 +239,7 @@ class CurvedTextCache {
             glyphRelY[i] = ry;
             glyphRot[i]  = rotRad;
 
-            var ch = text.substring(i, i + 1);
+            var ch = chars[i];
             if (ch == null || ch.equals(" ")) {
                 continue;
             }
@@ -315,10 +330,11 @@ class CurvedTextCache {
         var pivotYi = scratchH / 2;
         var pivotX = pivotXi.toFloat();
         var pivotY = pivotYi.toFloat();
-        var xform = new Graphics.AffineTransform();
+        var xform = getSharedTransform();
+        var drawOpts = getSharedDrawOpts(xform);
 
         for (var i = 0; i < len; i++) {
-            var ch = text.substring(i, i + 1);
+            var ch = chars[i];
             if (ch == null || ch.equals(" ")) {
                 continue;
             }
@@ -340,10 +356,7 @@ class CurvedTextCache {
             xform.rotate(glyphRot[i]);
             xform.translate(-pivotX, -pivotY);
 
-            bufDc.drawBitmap2(0, 0, charBuf, {
-                :transform => xform,
-                :filterMode => Graphics.FILTER_MODE_BILINEAR
-            });
+            bufDc.drawBitmap2(0, 0, charBuf, drawOpts);
         }
 
         _drawX = boxMinX;
@@ -375,11 +388,14 @@ class CurvedTextCache {
             return false;
         }
 
-        var charWidths = new Array<Float>[len];
+        ensureGlyphScratchCapacity(len);
+        var chars = _sharedChars;
+        var charWidths = _sharedCharWidths;
         var totalW = 0.0f;
         var maxCharW = 1;
         for (var i = 0; i < len; i++) {
             var sub = text.substring(i, i + 1);
+            chars[i] = sub;
             var cw = (sub != null) ? dc.getTextWidthInPixels(sub, font) : 0;
             charWidths[i] = cw.toFloat();
             totalW += cw.toFloat();
@@ -405,7 +421,8 @@ class CurvedTextCache {
         var pivotYi = scratchH / 2;
         var pivotX = pivotXi.toFloat();
         var pivotY = pivotYi.toFloat();
-        var xform = new Graphics.AffineTransform();
+        var xform = getSharedTransform();
+        var drawOpts = getSharedDrawOpts(xform);
 
         var degPerPx = ((180.0 / Math.PI) / radius).toFloat();
         var totalDeg = totalW * degPerPx;
@@ -417,7 +434,7 @@ class CurvedTextCache {
             var charDeg = isCCW ? (curDeg + spanDeg * 0.5f) : (curDeg - spanDeg * 0.5f);
             curDeg = isCCW ? (curDeg + spanDeg) : (curDeg - spanDeg);
 
-            var ch = text.substring(i, i + 1);
+            var ch = chars[i];
             if (ch == null || ch.equals(" ")) {
                 continue;
             }
@@ -443,13 +460,46 @@ class CurvedTextCache {
             xform.rotate(rotRad);
             xform.translate(-pivotX, -pivotY);
 
-            dc.drawBitmap2(0, 0, charBuf, {
-                :transform => xform,
-                :filterMode => Graphics.FILTER_MODE_BILINEAR
-            });
+            dc.drawBitmap2(0, 0, charBuf, drawOpts);
         }
 
         return true;
+    }
+
+    private static function getSharedTransform() as Graphics.AffineTransform {
+        var xf = _sharedXform;
+        if (xf == null) {
+            xf = new Graphics.AffineTransform();
+            _sharedXform = xf;
+        }
+        return xf;
+    }
+
+    private static function getSharedDrawOpts(
+        xform as Graphics.AffineTransform
+    ) as { :transform as Graphics.AffineTransform, :filterMode as Graphics.FilterMode } {
+        var opts = _sharedDrawOpts;
+        if (opts == null) {
+            opts = {
+                :transform => xform,
+                :filterMode => Graphics.FILTER_MODE_BILINEAR
+            };
+            _sharedDrawOpts = opts;
+        }
+        return opts;
+    }
+
+    private static function ensureGlyphScratchCapacity(len as Number) as Void {
+        if (len <= _sharedCap) {
+            return;
+        }
+        var newCap = (len < 16) ? 16 : len;
+        _sharedChars      = new Array<String or Null>[newCap];
+        _sharedCharWidths = new Array<Float>[newCap];
+        _sharedGlyphRelX  = new Array<Float>[newCap];
+        _sharedGlyphRelY  = new Array<Float>[newCap];
+        _sharedGlyphRot   = new Array<Float>[newCap];
+        _sharedCap        = newCap;
     }
 
     // Obtain or lazily allocate the shared tiny single-glyph scratch bitmap.

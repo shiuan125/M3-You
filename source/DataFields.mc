@@ -103,6 +103,15 @@ module DataFields {
 
         function initialize() {
         }
+
+        function reset() as Void {
+            fullStr = "--";
+            shortStr = "--";
+            progress = 0.0f;
+            wxCat = WX_CLEAR_DAY;
+            isNextSunrise = true;
+            valid = false;
+        }
     }
 
     // Hardware & subscription state
@@ -459,17 +468,20 @@ module DataFields {
     }
 
     // -------------------------------------------------------------------------
-    // Main Unified Data Field Reader
+    // Main Unified Data Field Reader (in-place into pre-allocated FieldReading)
     // -------------------------------------------------------------------------
-    function readField(
+    function readFieldInto(
         fieldId as Number,
+        out as FieldReading,
         clockTime as System.ClockTime,
         calGoal as Number,
         dualOffset as Number
-    ) as FieldReading {
-        var r = new FieldReading();
+    ) as Void {
+        out.reset();
+        var r = out;
         if (_editorPreview) {
-            return readPreviewField(fieldId, r, calGoal);
+            readPreviewField(fieldId, r, calGoal);
+            return;
         }
 
         if (fieldId == DATA_BATTERY) {
@@ -481,7 +493,7 @@ module DataFields {
             r.shortStr = s;
             r.progress = pct / 100.0f;
             r.valid = true;
-            return r;
+            return;
         }
 
         if (fieldId == DATA_STEPS) {
@@ -496,7 +508,7 @@ module DataFields {
             r.shortStr = formatCompactCount(steps);
             r.progress = clamp01(steps.toFloat() / goal.toFloat());
             r.valid = true;
-            return r;
+            return;
         }
 
         if (fieldId == DATA_BODY_BATTERY) {
@@ -508,7 +520,7 @@ module DataFields {
                 r.progress = clamp01(bb.toFloat() / 100.0f);
                 r.valid = true;
             }
-            return r;
+            return;
         }
 
         if (fieldId == DATA_STRESS) {
@@ -520,7 +532,7 @@ module DataFields {
                 r.progress = clamp01(st.toFloat() / 100.0f);
                 r.valid = true;
             }
-            return r;
+            return;
         }
 
         if (fieldId == DATA_INTENSITY_MIN) {
@@ -544,7 +556,7 @@ module DataFields {
                 r.progress = clamp01(total.toFloat() / goal.toFloat());
                 r.valid = true;
             }
-            return r;
+            return;
         }
 
         if (fieldId == DATA_PRECIP_CHANCE) {
@@ -562,7 +574,7 @@ module DataFields {
                 r.fullStr = "--%";
                 r.shortStr = "--%";
             }
-            return r;
+            return;
         }
 
         if (fieldId == DATA_HUMIDITY) {
@@ -580,7 +592,7 @@ module DataFields {
                 r.fullStr = "--%";
                 r.shortStr = "--%";
             }
-            return r;
+            return;
         }
 
         if (fieldId == DATA_UV_INDEX) {
@@ -596,7 +608,7 @@ module DataFields {
                 r.fullStr = "UV --";
                 r.shortStr = "UV-";
             }
-            return r;
+            return;
         }
 
         if (fieldId == DATA_MOVE_BAR) {
@@ -611,7 +623,7 @@ module DataFields {
                 r.progress = lvl.toFloat() / 5.0f;
                 r.valid = true;
             }
-            return r;
+            return;
         }
 
         if (fieldId == DATA_CALORIES) {
@@ -629,7 +641,7 @@ module DataFields {
                 r.progress = clamp01(cals.toFloat() / g.toFloat());
                 r.valid = true;
             }
-            return r;
+            return;
         }
 
         if (fieldId == DATA_FLOORS) {
@@ -646,7 +658,7 @@ module DataFields {
                 r.progress = clamp01(fl.toFloat() / fg.toFloat());
                 r.valid = true;
             }
-            return r;
+            return;
         }
 
         if (fieldId == DATA_HEART_RATE) {
@@ -657,7 +669,7 @@ module DataFields {
                 r.shortStr = s;
                 r.valid = true;
             }
-            return r;
+            return;
         }
 
         if (fieldId == DATA_WEATHER) {
@@ -676,7 +688,7 @@ module DataFields {
                     r.wxCat = mapWeatherCategory(cond.condition as Weather.Condition, _isNight);
                 }
             }
-            return r;
+            return;
         }
 
         if (fieldId == DATA_FEELS_LIKE) {
@@ -689,7 +701,7 @@ module DataFields {
                 r.shortStr = tStr;
                 r.valid = true;
             }
-            return r;
+            return;
         }
 
         if (fieldId == DATA_DISTANCE) {
@@ -710,7 +722,7 @@ module DataFields {
                 }
                 r.valid = true;
             }
-            return r;
+            return;
         }
 
         if (fieldId == DATA_NOTIFICATIONS) {
@@ -723,7 +735,7 @@ module DataFields {
             r.fullStr = s;
             r.shortStr = s;
             r.valid = true;
-            return r;
+            return;
         }
 
         if (fieldId == DATA_SUN_EVENT) {
@@ -766,7 +778,7 @@ module DataFields {
                 r.progress = 0.0f;
                 r.isNextSunrise = _isNight;
             }
-            return r;
+            return;
         }
 
         if (fieldId == DATA_RESPIRATION) {
@@ -778,7 +790,7 @@ module DataFields {
                 r.shortStr = s;
                 r.valid = true;
             }
-            return r;
+            return;
         }
 
         if (fieldId == DATA_RECOVERY_TIME) {
@@ -789,7 +801,7 @@ module DataFields {
                 r.shortStr = s;
                 r.valid = true;
             }
-            return r;
+            return;
         }
 
         if (fieldId == DATA_BATTERY_DAYS) {
@@ -802,7 +814,7 @@ module DataFields {
                 r.shortStr = s;
                 r.valid = true;
             }
-            return r;
+            return;
         }
 
         if (fieldId == DATA_DUAL_TIME) {
@@ -818,7 +830,7 @@ module DataFields {
             r.fullStr = s;
             r.shortStr = s;
             r.valid = true;
-            return r;
+            return;
         }
 
         if (fieldId == DATA_RESTING_HR) {
@@ -829,7 +841,7 @@ module DataFields {
                 r.shortStr = s;
                 r.valid = true;
             }
-            return r;
+            return;
         }
 
         if (fieldId == DATA_VO2_MAX) {
@@ -840,16 +852,15 @@ module DataFields {
                 r.shortStr = s;
                 r.valid = true;
             }
-            return r;
+            return;
         }
 
         // DATA_NONE or unknown
         r.fullStr = "";
         r.shortStr = "";
-        return r;
     }
 
-    function readPreviewField(fieldId as Number, r as FieldReading, calGoal as Number) as FieldReading {
+    function readPreviewField(fieldId as Number, r as FieldReading, calGoal as Number) as Void {
         var s = "";
         r.valid = true;
         switch (fieldId) {
@@ -857,73 +868,73 @@ module DataFields {
                 r.fullStr = "66%";
                 r.shortStr = "66%";
                 r.progress = 0.66f;
-                return r;
+                return;
             case DATA_STEPS:
                 r.fullStr = "3,469";
                 r.shortStr = "3.4k";
                 r.progress = 3469.0f / 8000.0f;
-                return r;
+                return;
             case DATA_BODY_BATTERY:
                 r.fullStr = "82%";
                 r.shortStr = "82";
                 r.progress = 0.82f;
-                return r;
+                return;
             case DATA_STRESS:
                 r.fullStr = "28";
                 r.shortStr = "28";
                 r.progress = 0.28f;
-                return r;
+                return;
             case DATA_INTENSITY_MIN:
                 r.fullStr = "95/150";
                 r.shortStr = "95m";
                 r.progress = 95.0f / 150.0f;
-                return r;
+                return;
             case DATA_PRECIP_CHANCE:
                 r.fullStr = "10%";
                 r.shortStr = "10%";
                 r.progress = 0.10f;
-                return r;
+                return;
             case DATA_HUMIDITY:
                 r.fullStr = "52%";
                 r.shortStr = "52%";
                 r.progress = 0.52f;
-                return r;
+                return;
             case DATA_UV_INDEX:
                 r.fullStr = "UV 4";
                 r.shortStr = "UV4";
                 r.progress = 4.0f / 11.0f;
-                return r;
+                return;
             case DATA_MOVE_BAR:
                 r.fullStr = "1/5";
                 r.shortStr = "1/5";
                 r.progress = 0.2f;
-                return r;
+                return;
             case DATA_CALORIES:
                 r.fullStr = "1,240";
                 r.shortStr = "1.2k";
                 r.progress = clamp01(1240.0f / ((calGoal > 0) ? calGoal : 2000).toFloat());
-                return r;
+                return;
             case DATA_FLOORS:
                 r.fullStr = "6/10";
                 r.shortStr = "6/10";
                 r.progress = 0.6f;
-                return r;
+                return;
             case DATA_HEART_RATE:
                 r.fullStr = "72";
                 r.shortStr = "72";
                 r.progress = 0.72f;
-                return r;
+                return;
             case DATA_WEATHER:
                 r.wxCat = WX_CLEAR_DAY;
                 s = formatTemperature(24.0f);
                 r.fullStr = s;
                 r.shortStr = s;
-                return r;
+                return;
             case DATA_FEELS_LIKE:
                 s = formatTemperature(24.0f);
                 r.fullStr = s;
                 r.shortStr = s;
-                return r;
+                return;
             case DATA_DISTANCE:
                 var ds = getDevSettings();
                 if (ds != null && ds.distanceUnits == System.UNIT_STATUTE) {
@@ -933,48 +944,48 @@ module DataFields {
                     r.fullStr = "4.2km";
                     r.shortStr = "4.2k";
                 }
-                return r;
+                return;
             case DATA_NOTIFICATIONS:
                 r.fullStr = "2";
                 r.shortStr = "2";
-                return r;
+                return;
             case DATA_SUN_EVENT:
                 r.isNextSunrise = false;
                 s = formatClockHM(18, 15);
                 r.fullStr = s;
                 r.shortStr = s;
                 r.progress = 0.65f;
-                return r;
+                return;
             case DATA_RESPIRATION:
                 r.fullStr = "14";
                 r.shortStr = "14";
-                return r;
+                return;
             case DATA_RECOVERY_TIME:
                 r.fullStr = "12h";
                 r.shortStr = "12h";
-                return r;
+                return;
             case DATA_BATTERY_DAYS:
                 r.fullStr = "7d";
                 r.shortStr = "7d";
-                return r;
+                return;
             case DATA_DUAL_TIME:
                 s = formatClockHM(2, 8);
                 r.fullStr = s;
                 r.shortStr = s;
-                return r;
+                return;
             case DATA_RESTING_HR:
                 r.fullStr = "56";
                 r.shortStr = "56";
-                return r;
+                return;
             case DATA_VO2_MAX:
                 r.fullStr = "48";
                 r.shortStr = "48";
-                return r;
+                return;
             default:
                 r.fullStr = "";
                 r.shortStr = "";
                 r.valid = false;
-                return r;
+                return;
         }
     }
 

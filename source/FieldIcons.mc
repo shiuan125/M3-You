@@ -34,6 +34,17 @@ module FieldIcons {
     const HEEL_U as Array<Float> = [-0.20f,  0.20f,  0.24f,  0.24f,  0.19f,  0.08f, -0.08f, -0.19f, -0.24f, -0.24f ];
     const HEEL_V as Array<Float> = [ 0.36f,  0.36f,  0.42f,  0.58f,  0.74f,  0.82f,  0.82f,  0.74f,  0.58f,  0.42f ];
 
+    // Pre-allocated polygon buffers + geometry cache for rotated bottom-arc footprints
+    var _fpCacheValid as Boolean = false;
+    var _fpCacheCx as Float = 0.0f;
+    var _fpCacheCy as Float = 0.0f;
+    var _fpCacheSz as Float = 0.0f;
+    var _fpCacheRot as Float = 0.0f;
+    var _fpLeftSole  as Array<[Numeric, Numeric]> or Null = null;
+    var _fpLeftHeel  as Array<[Numeric, Numeric]> or Null = null;
+    var _fpRightSole as Array<[Numeric, Numeric]> or Null = null;
+    var _fpRightHeel as Array<[Numeric, Numeric]> or Null = null;
+
     function initFonts(
         fontMd as WatchUi.FontResource or Null,
         fontSm as WatchUi.FontResource or Null,
@@ -259,6 +270,7 @@ module FieldIcons {
     }
 
     // 3. Dynamically-Rotated Bottom-Arc Footprints Icon (angle adapts to step string width)
+    // Reuses fixed-size vertex buffers in-place and caches vertices by (cx, cy, sz, rotRad).
     function drawRotatedFootprintsIcon(
         dc as Graphics.Dc,
         cx as Float,
@@ -268,50 +280,92 @@ module FieldIcons {
         color as Number,
         isAod as Boolean
     ) as Void {
+        var leftSole = _fpLeftSole;
+        var leftHeel = _fpLeftHeel;
+        var rightSole = _fpRightSole;
+        var rightHeel = _fpRightHeel;
+        if (leftSole == null || leftHeel == null || rightSole == null || rightHeel == null) {
+            leftSole  = allocPolyBuf(SOLE_U.size());
+            leftHeel  = allocPolyBuf(HEEL_U.size());
+            rightSole = allocPolyBuf(SOLE_U.size());
+            rightHeel = allocPolyBuf(HEEL_U.size());
+            _fpLeftSole  = leftSole;
+            _fpLeftHeel  = leftHeel;
+            _fpRightSole = rightSole;
+            _fpRightHeel = rightHeel;
+            _fpCacheValid = false;
+        }
+
+        if (!_fpCacheValid || cx != _fpCacheCx || cy != _fpCacheCy || sz != _fpCacheSz || rotRad != _fpCacheRot) {
+            var cr = Math.cos(rotRad).toFloat();
+            var sr = Math.sin(rotRad).toFloat();
+            var lx = -sz * 0.44f;
+            var ly = -sz * 0.14f;
+            var rx =  sz * 0.44f;
+            var ry =  sz * 0.16f;
+            fillSingleFootprint(leftSole,  leftHeel,  cx + lx * cr - ly * sr, cy + lx * sr + ly * cr, sz, 0.1396f + rotRad);
+            fillSingleFootprint(rightSole, rightHeel, cx + rx * cr - ry * sr, cy + rx * sr + ry * cr, sz, 0.2443f + rotRad);
+            _fpCacheCx = cx;
+            _fpCacheCy = cy;
+            _fpCacheSz = sz;
+            _fpCacheRot = rotRad;
+            _fpCacheValid = true;
+        }
+
         dc.setColor(color, Graphics.COLOR_TRANSPARENT);
-        var cr = Math.cos(rotRad).toFloat();
-        var sr = Math.sin(rotRad).toFloat();
-        var lx = -sz * 0.44f;
-        var ly = -sz * 0.14f;
-        var rx =  sz * 0.44f;
-        var ry =  sz * 0.16f;
-        drawSingleFootprint(dc, cx + lx * cr - ly * sr, cy + lx * sr + ly * cr, sz, 0.1396f + rotRad, isAod);
-        drawSingleFootprint(dc, cx + rx * cr - ry * sr, cy + rx * sr + ry * cr, sz, 0.2443f + rotRad, isAod);
+        drawFootprintPolys(dc, leftSole, leftHeel, isAod);
+        drawFootprintPolys(dc, rightSole, rightHeel, isAod);
     }
 
-    function drawSingleFootprint(dc as Graphics.Dc, fx as Float, fy as Float, sz as Float, tiltRad as Float, isAod as Boolean) as Void {
+    function allocPolyBuf(count as Number) as Array<[Numeric, Numeric]> {
+        var buf = new Array<[Numeric, Numeric]>[count];
+        for (var i = 0; i < count; i++) {
+            buf[i] = [0, 0];
+        }
+        return buf;
+    }
+
+    function fillSingleFootprint(
+        solePoly as Array<[Numeric, Numeric]>,
+        heelPoly as Array<[Numeric, Numeric]>,
+        fx as Float,
+        fy as Float,
+        sz as Float,
+        tiltRad as Float
+    ) as Void {
         var ca = Math.cos(tiltRad).toFloat();
         var sa = Math.sin(tiltRad).toFloat();
 
         var sCount = SOLE_U.size();
-        var solePoly = new Array<[Numeric, Numeric]>[sCount];
         for (var i = 0; i < sCount; i++) {
             var u = SOLE_U[i] * sz;
             var v = SOLE_V[i] * sz;
-            solePoly[i] = [
-                (fx + u * ca - v * sa + 0.5f).toNumber(),
-                (fy + u * sa + v * ca + 0.5f).toNumber()
-            ];
-        }
-        if (isAod) {
-            drawClosedPolyline(dc, solePoly, 1);
-        } else {
-            dc.fillPolygon(solePoly);
+            var pt = solePoly[i];
+            pt[0] = (fx + u * ca - v * sa + 0.5f).toNumber();
+            pt[1] = (fy + u * sa + v * ca + 0.5f).toNumber();
         }
 
         var hCount = HEEL_U.size();
-        var heelPoly = new Array<[Numeric, Numeric]>[hCount];
         for (var j = 0; j < hCount; j++) {
             var hu = HEEL_U[j] * sz;
             var hv = HEEL_V[j] * sz;
-            heelPoly[j] = [
-                (fx + hu * ca - hv * sa + 0.5f).toNumber(),
-                (fy + hu * sa + hv * ca + 0.5f).toNumber()
-            ];
+            var hpt = heelPoly[j];
+            hpt[0] = (fx + hu * ca - hv * sa + 0.5f).toNumber();
+            hpt[1] = (fy + hu * sa + hv * ca + 0.5f).toNumber();
         }
+    }
+
+    function drawFootprintPolys(
+        dc as Graphics.Dc,
+        solePoly as Array<[Numeric, Numeric]>,
+        heelPoly as Array<[Numeric, Numeric]>,
+        isAod as Boolean
+    ) as Void {
         if (isAod) {
+            drawClosedPolyline(dc, solePoly, 1);
             drawClosedPolyline(dc, heelPoly, 1);
         } else {
+            dc.fillPolygon(solePoly);
             dc.fillPolygon(heelPoly);
         }
     }

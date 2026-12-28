@@ -202,6 +202,13 @@ class MaterialUi3View extends WatchUi.WatchFace {
     private var _topArcCache as CurvedTextCache = new CurvedTextCache();
     private var _botArcCache as CurvedTextCache = new CurvedTextCache();
 
+    // Pre-allocated per-slot FieldReading buffers (zero per-frame allocations)
+    private var _readingTopArc as DataFields.FieldReading = new DataFields.FieldReading();
+    private var _readingChipTop as DataFields.FieldReading = new DataFields.FieldReading();
+    private var _readingChipMid as DataFields.FieldReading = new DataFields.FieldReading();
+    private var _readingChipBot as DataFields.FieldReading = new DataFields.FieldReading();
+    private var _readingBottomWave as DataFields.FieldReading = new DataFields.FieldReading();
+
     // Precomputed Classic 3-chip M3 Expressive native-circle geometry
     private var _bbCx as Float            = 278.0f;
     private var _hrCx as Float            = 278.0f;
@@ -717,7 +724,8 @@ class MaterialUi3View extends WatchUi.WatchFace {
         shiftY as Float,
         isAod as Boolean
     ) as Void {
-        var reading = DataFields.readField(_slotTopArc, clockTime, _calorieGoal, _dualTimeOffset);
+        var reading = _readingTopArc;
+        DataFields.readFieldInto(_slotTopArc, reading, clockTime, _calorieGoal, _dualTimeOffset);
         var progress = reading.progress;
         var valStr = reading.shortStr;
 
@@ -1006,6 +1014,7 @@ class MaterialUi3View extends WatchUi.WatchFace {
         drawVerticalChip(
             dc,
             _slotChipTop,
+            _readingChipTop,
             clockTime,
             _bbCx + shiftX,
             _bbCy + shiftY,
@@ -1023,6 +1032,7 @@ class MaterialUi3View extends WatchUi.WatchFace {
         drawVerticalChip(
             dc,
             _slotChipMid,
+            _readingChipMid,
             clockTime,
             _hrCx + shiftX,
             _hrCy + shiftY,
@@ -1036,6 +1046,7 @@ class MaterialUi3View extends WatchUi.WatchFace {
     private function drawVerticalChip(
         dc as Dc,
         fieldId as Number,
+        reading as DataFields.FieldReading,
         clockTime as System.ClockTime,
         cx as Float,
         cy as Float,
@@ -1052,7 +1063,7 @@ class MaterialUi3View extends WatchUi.WatchFace {
             }
         }
 
-        var reading = DataFields.readField(fieldId, clockTime, _calorieGoal, _dualTimeOffset);
+        DataFields.readFieldInto(fieldId, reading, clockTime, _calorieGoal, _dualTimeOffset);
         var valStr = reading.shortStr;
 
         var iconY = cy - _chipR * 0.28f;
@@ -1087,7 +1098,8 @@ class MaterialUi3View extends WatchUi.WatchFace {
         }
 
         var fg = isAod ? _aodChip3 : _cChip3Fg;
-        var reading = DataFields.readField(_slotChipBot, clockTime, _calorieGoal, _dualTimeOffset);
+        var reading = _readingChipBot;
+        DataFields.readFieldInto(_slotChipBot, reading, clockTime, _calorieGoal, _dualTimeOffset);
         var valStr = reading.shortStr;
 
         var useFont = (valStr.length() >= 4) ? _fontWidgetCompact : _fontWidget;
@@ -1165,7 +1177,8 @@ class MaterialUi3View extends WatchUi.WatchFace {
         shiftY as Float,
         isAod as Boolean
     ) as Void {
-        var reading = DataFields.readField(_slotBottomWave, clockTime, _calorieGoal, _dualTimeOffset);
+        var reading = _readingBottomWave;
+        DataFields.readFieldInto(_slotBottomWave, reading, clockTime, _calorieGoal, _dualTimeOffset);
         var progress = reading.progress;
         var valStr = reading.fullStr;
 
