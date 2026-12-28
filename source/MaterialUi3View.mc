@@ -123,7 +123,7 @@ class MaterialUi3View extends WatchUi.WatchFace {
             0xA6BCFF, 0x1B265C, 0xFF99AE, 0x591225, 0xE292CC, 0x441038,
             0x221933, 0xF8E4EE, 0xA3B8FF, 0x4B355C
         ],
-        // 13: Violet Gold (LA Lakers Forum Purple x Championship Gold)
+        // 13: Violet Gold (Vivid violet paired with championship gold)
         [
             0xF5E6A8, 0xFFC93C, 0x331E4D, 0xF7E9B2,
             0xBD8AFF, 0xFFC837, 0xFFD86B, 0x270C4D,

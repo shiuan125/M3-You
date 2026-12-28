@@ -155,14 +155,14 @@ THEME_PALETTES_HEX = [
         0xA6BCFF, 0x1B265C, 0xFF99AE, 0x591225, 0xE292CC, 0x441038,
         0x221933, 0xF8E4EE, 0xA3B8FF, 0x4B355C,
     ],
-    # 13: Violet Gold (LA Lakers Forum Purple x Championship Gold)
+    # 13: Violet Gold (Vivid violet paired with championship gold)
     [
         0xF5E6A8, 0xFFC93C, 0x331E4D, 0xF7E9B2,
         0xBD8AFF, 0xFFC837, 0xFFD86B, 0x270C4D,
         0xC494FF, 0x210845, 0xFFCA3A, 0x2B0F4E, 0xE6D3FF, 0x2A0B52,
         0x24123D, 0xFFE58F, 0xFFC93C, 0x5A3D82,
     ],
-    # 14: Mocha Cocoa (Velvet Oat Cream x Mocha Cocoa with fixed-track gradient progress bars)
+    # 14: Mocha Cocoa (Velvet Oat Cream x Mocha Cocoa)
     [
         0xF3E6D8, 0xF4E4D4, 0x2C1F1A, 0xF3E6D8,
         0xF2E2D2, 0xB98060, 0x342119, 0xF5E8DA,
@@ -702,7 +702,7 @@ def render_watchface(
                 ox = cx0 + dx * k * 0.65
                 draw_open_poly_ss([(ox - sz0 * 0.24, cy0 - sz0 * 0.62), (ox + sz0 * 0.34, cy0), (ox - sz0 * 0.24, cy0 + sz0 * 0.62)], rgb, pen_px)
         elif kind == "stress":
-            # Garmin official Stress icon: centered round head with interior lightning bolt + rounded shoulders
+            # Custom monochrome geometric Stress icon: centered round head with interior lightning bolt + rounded shoulders
             hx, hy = cx0, cy0 - 0.34 * sz0
             hr = max(3.0, 0.50 * sz0)
             body_pts = [
