@@ -115,26 +115,8 @@ M3-You/
 ├── resources-icon-70/           # Venu 3 70×70 啟動圖示覆蓋（由 monkey.jungle 掛載）
 ├── resources-zht/               # 正體中文語系字串
 ├── store_assets/                # Connect IQ Store 模擬器實拍上架圖（封面、Hero Banner、16 張實拍截圖）
-├── docs/previews/               # 15 套主題實拍總覽與開發預覽紀錄圖
-└── tools/                       # Python 字型／圖示圖集生成與商店實拍組版腳本
-    ├── font_resolver.py         # 跨平台字型解析模組（支援 CLI --font / --font-dir 與環境變數）
-    ├── gen_assets.py            # 生成時間 BMFont（Active / AOD / SDF Mask / 秒數）與啟動圖示
-    ├── gen_ui_font.py           # 生成做法 3B RobotoCondensed-Bold BMFont（ui_bold / ui_bold_sm）
-    ├── gen_icon_font.py         # 生成 32 種靜態單色圖示 BMFont（icons_md / icons_sm，含久坐 v6）
-    ├── gen_store_assets.py      # 由模擬器實拍截圖組版產出全套 store_assets 與 15 套總覽圖
-    ├── render_preview.py        # 本機開發對照預覽與 AOD OPR 輔助檢測腳本
-    └── fonts/                   # 字型生成用來源 TTF 與授權全文（OFL.txt）
+└── docs/previews/               # 15 套主題實拍總覽與開發預覽紀錄圖
 ```
-
----
-
-## 開發與工具腳本（跨平台字型解析）
-
-`tools/` 下所有字型與素材生成腳本皆共用 `tools/font_resolver.py`，不寫死 Windows 絕對路徑，支援 Windows／macOS／Linux 自動搜尋（優先順序：CLI／環境變數 → `tools/fonts/` → Garmin Connect IQ SDK 字型快取 → 系統字型目錄 → `fc-match`）：
-
-- **CLI 參數覆寫**：`--font <path/to/font.ttf>`、`--font-dir <dir>`（可重複指定多個目錄）
-- **環境變數覆寫**：`M3_FONT_PATH`、`M3_FONT_DIR`
-- **商店實拍素材組版**：`python tools/gen_store_assets.py --sim-dir <simulator_captures_dir>`（100% 讀取真實模擬器截圖組版）
 
 ---
 
