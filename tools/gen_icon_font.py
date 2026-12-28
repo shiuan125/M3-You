@@ -10,8 +10,8 @@ Two size tiers are generated per target resolution (390x390 vivoactive6, 416x416
 
 Dynamic battery icons (drawCurvedBatteryIcon, drawHorizontalBatteryIcon) and
 dynamically-rotated bottom-arc footprints (drawRotatedFootprintsIcon) remain vector in FieldIcons.mc.
-All 32 static monochrome icons (21 data fields + 11 day/night weather icons) x 2 modes (Active solid + AOD wireframe)
-= 64 glyphs are baked into each Icon BMFont atlas.
+All 33 static monochrome icons (22 data fields + 11 day/night weather icons) x 2 modes (Active solid + AOD wireframe)
+= 66 glyphs are baked into each Icon BMFont atlas.
 """
 
 import argparse
@@ -27,7 +27,7 @@ BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # Character Mapping Table (must stay in exact sync with source/FieldIcons.mc)
 # Pure printable ASCII excluding space, quote ("), backslash (\), and XML specials
 # -----------------------------------------------------------------------------
-# 21 static non-weather field icons (index 0..20)
+# 22 static non-weather field icons (index 0..21)
 FIELD_NAMES = [
     "STEPS",          # 0  : A / a
     "BODY_BATTERY",   # 1  : B / b
@@ -50,6 +50,7 @@ FIELD_NAMES = [
     "DUAL_TIME",      # 18 : S / s
     "RESTING_HR",     # 19 : T / t
     "VO2_MAX",        # 20 : U / u
+    "BATTERY_DAYS",   # 21 : W / @
 ]
 
 # 11 monochrome geometric weather icons (index 0..10, matching DataFields.WX_*)
@@ -67,8 +68,8 @@ WX_NAMES = [
     "WX_WINDY",          # 10 : V / *
 ]
 
-ACTIVE_FIELD_CHARS = "ABCDEFGHIJKLMNOPQRSTU"
-AOD_FIELD_CHARS    = "abcdefghijklmnopqrstu"
+ACTIVE_FIELD_CHARS = "ABCDEFGHIJKLMNOPQRSTUW"
+AOD_FIELD_CHARS    = "abcdefghijklmnopqrstu@"
 ACTIVE_WX_CHARS    = "0123456789V"
 AOD_WX_CHARS       = "vwxyz!#$%+*"
 
@@ -581,6 +582,122 @@ def draw_vo2(d, cx, cy, sz, is_aod, ss):
         _fill_circle(d, cx, cy_arc, 2.0 * ss)
 
 
+def draw_battery_days(d, cx, cy, sz, is_aod, ss):
+    """Fixed 50% half-full rounded horizontal battery + bottom-right mini calendar with transparent cutout seam."""
+    is_sm = (sz / ss) < 12.0
+
+    # 1. Main body: rounded horizontal battery placed slightly upper-left so positive nub stays fully visible
+    bw = sz * 1.56
+    bh = sz * 0.98
+    bx0 = cx - sz * 0.94
+    bx1 = bx0 + bw
+    by0 = cy - sz * 0.78
+    by1 = by0 + bh
+    bcy = (by0 + by1) * 0.5
+    b_cr = bh * 0.24
+
+    frame_w = _aod_w(ss, thin=True) if is_aod else max(1.55 * ss, sz * 0.145)
+    frame_iw = max(1, int(round(frame_w)))
+
+    d.rounded_rectangle((bx0, by0, bx1, by1), radius=b_cr, outline=255, width=frame_iw)
+
+    # Positive terminal nub on right side of battery (positioned cleanly above mini calendar)
+    nub_w = max(1.65 * ss, sz * 0.17)
+    nub_h = bh * 0.42
+    nx0 = bx1 - 0.15 * ss
+    nx1 = bx1 + nub_w
+    ny0 = bcy - nub_h * 0.5
+    ny1 = bcy + nub_h * 0.5
+    if not is_aod:
+        d.rounded_rectangle((nx0, ny0, nx1, ny1), radius=nub_w * 0.42, fill=255)
+    else:
+        # Clean 3-sided terminal nub bracket in AOD so it never merges into a thick blob
+        nub_pts = [
+            (bx1, ny0),
+            (nx1, ny0),
+            (nx1, ny1),
+            (bx1, ny1),
+        ]
+        _draw_polyline(d, nub_pts, frame_w, closed=False, round_caps=False)
+
+    # Fixed 50% half-full left charge block with clear inner padding from outer frame
+    in_pad = (1.65 if is_aod else (1.28 if is_sm else 1.48)) * ss
+    fx0 = bx0 + frame_w + in_pad * 0.65
+    fy0 = by0 + frame_w + in_pad * 0.65
+    fy1 = by1 - frame_w - in_pad * 0.65
+    inner_mid_x = (bx0 + bx1) * 0.50
+    fx1 = inner_mid_x
+
+    if not is_aod:
+        f_cr = max(0.8 * ss, (fy1 - fy0) * 0.22)
+        if fx1 > fx0 + 1.0 * ss and fy1 > fy0 + 1.0 * ss:
+            d.rounded_rectangle((fx0, fy0, fx1, fy1), radius=f_cr, fill=255)
+    else:
+        if is_sm:
+            # At 24-26px, crisp 50% vertical divider + clean inner left tick so half-full reads immediately
+            _draw_seg(d, inner_mid_x, by0 + frame_w * 0.5, inner_mid_x, by1 - frame_w * 0.5, frame_w, round_caps=False)
+            tick_x = (bx0 + inner_mid_x) * 0.5
+            _draw_seg(d, tick_x, by0 + frame_w + 1.15 * ss, tick_x, by1 - frame_w - 1.15 * ss, frame_w, round_caps=True)
+        else:
+            f_cr = max(0.8 * ss, (fy1 - fy0) * 0.18)
+            if fx1 > fx0 + 1.5 * ss and fy1 > fy0 + 1.5 * ss:
+                d.rounded_rectangle((fx0, fy0, fx1, fy1), radius=f_cr, outline=255, width=frame_iw)
+
+    # 2. Bottom-right mini calendar with transparent cutout seam (fill=0)
+    cal_w = sz * (0.80 if is_sm else 0.78)
+    cal_h = sz * (0.76 if is_sm else 0.74)
+    cal_x1 = cx + sz * 0.94
+    cal_x0 = cal_x1 - cal_w
+    cal_y1 = cy + sz * 0.84
+    cal_y0 = cal_y1 - cal_h
+    cal_cr = cal_h * 0.22
+
+    # Twin top binder rings (kept cleanly below battery positive nub)
+    ring_lx = cal_x0 + cal_w * 0.28
+    ring_rx = cal_x0 + cal_w * 0.72
+    ring_top = cal_y0 - sz * (0.13 if is_sm else 0.12)
+    ring_bot = cal_y0 + sz * 0.08
+    ring_w = _aod_w(ss, thin=True) if is_aod else max(1.30 * ss, sz * 0.115)
+
+    # Transparent cutout seam around calendar body & top rings (alpha=0)
+    cut = (1.25 if is_aod else (1.25 if is_sm else 1.45)) * ss
+    d.rounded_rectangle(
+        (cal_x0 - cut, cal_y0 - cut, cal_x1 + cut, cal_y1 + cut),
+        radius=cal_cr + cut * 0.75,
+        fill=0,
+    )
+    ring_cut_w = ring_w + cut * 1.65
+    _draw_seg(d, ring_lx, ring_top - cut * 0.30, ring_lx, ring_bot, ring_cut_w, fill=0, round_caps=True)
+    _draw_seg(d, ring_rx, ring_top - cut * 0.30, ring_rx, ring_bot, ring_cut_w, fill=0, round_caps=True)
+
+    # Draw mini calendar
+    cal_stroke = _aod_w(ss, thin=True) if is_aod else max(1.30 * ss, sz * 0.115)
+    cal_iw = max(1, int(round(cal_stroke)))
+
+    # Outer rounded frame
+    d.rounded_rectangle((cal_x0, cal_y0, cal_x1, cal_y1), radius=cal_cr, outline=255, width=cal_iw)
+
+    # Top header bar / line
+    hdr_y = cal_y0 + cal_h * (0.35 if is_sm else 0.33)
+    if not is_aod:
+        # Solid header band across top of calendar
+        d.rounded_rectangle((cal_x0, cal_y0, cal_x1, hdr_y), radius=cal_cr, fill=255)
+        # Square off bottom edge of header band inside calendar frame
+        d.rectangle((cal_x0 + cal_stroke * 0.5, cal_y0 + cal_cr * 0.6, cal_x1 - cal_stroke * 0.5, hdr_y), fill=255)
+        # On IconsMd (36/38/42px), add two clean minimal date dots inside bottom hollow area; keep IconsSm pure hollow
+        if not is_sm:
+            dot_y = (hdr_y + (cal_y1 - cal_stroke)) * 0.52
+            dot_r = max(0.85 * ss, sz * 0.068)
+            _fill_circle(d, cal_x0 + cal_w * 0.34, dot_y, dot_r)
+            _fill_circle(d, cal_x0 + cal_w * 0.66, dot_y, dot_r)
+    else:
+        _draw_seg(d, cal_x0 + cal_stroke * 0.5, hdr_y, cal_x1 - cal_stroke * 0.5, hdr_y, cal_stroke, round_caps=False)
+
+    # Top twin binder rings
+    _draw_seg(d, ring_lx, ring_top, ring_lx, ring_bot, ring_w, round_caps=True)
+    _draw_seg(d, ring_rx, ring_top, ring_rx, ring_bot, ring_w, round_caps=True)
+
+
 # -----------------------------------------------------------------------------
 # 11 Monochrome Geometric Weather Icons
 # -----------------------------------------------------------------------------
@@ -794,6 +911,8 @@ def render_icon_glyph(kind: str, idx: int, sz_1x: float, cell_px: int, is_aod: b
             draw_resting_hr(d, cx, cy, sz, is_aod, ss)
         elif idx == 20:
             draw_vo2(d, cx, cy, sz, is_aod, ss)
+        elif idx == 21:
+            draw_battery_days(d, cx, cy, sz, is_aod, ss)
     else:
         draw_weather(d, cx, cy, sz, idx, is_aod, ss)
 
@@ -814,7 +933,7 @@ def generate_icon_font(
     cell_px: int,
 ):
     """
-    Generate an 8x8 grid BMFont atlas (.fnt + _0.png) containing all 64 icon glyphs.
+    Generate an 8-column BMFont atlas (.fnt + _0.png) containing all 66 icon glyphs.
     Every glyph is centered in its exact (cell_px x cell_px) cell with lineHeight=cell_px,
     so dc.drawText(cx, cy, font, ch, TEXT_JUSTIFY_CENTER | TEXT_JUSTIFY_VCENTER)
     places the icon center at (cx, cy) with 0.0px offset.

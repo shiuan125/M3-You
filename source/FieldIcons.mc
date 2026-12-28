@@ -7,7 +7,7 @@ module FieldIcons {
 
     // -------------------------------------------------------------------------
     // Cached Icon BMFonts (loaded once in MaterialUi3View.onLayout, never in onUpdate)
-    // All 32 static monochrome icons (21 fields + 11 weather) x 2 modes (Active/AOD)
+    // All 33 static monochrome icons (22 fields + 11 weather) x 2 modes (Active/AOD)
     // live in the 4 MB Graphics Pool instead of App RAM bytecode/data.
     // -------------------------------------------------------------------------
     var _fontMd as WatchUi.FontResource or Null = null;
@@ -15,14 +15,14 @@ module FieldIcons {
     var _smCutoffSz as Float = 11.5f;
 
     // Printable ASCII glyph maps (must stay in exact sync with tools/gen_icon_font.py)
-    // Field indices 0..20:
+    // Field indices 0..21:
     //   0:STEPS, 1:BODY_BATTERY, 2:STRESS, 3:INTENSITY_MIN, 4:PRECIP_CHANCE,
-    //   5:HUMIDITY, 6:UV_INDEX, 7:MOVE_BAR (v5), 8:CALORIES, 9:FLOORS,
+    //   5:HUMIDITY, 6:UV_INDEX, 7:MOVE_BAR (v6), 8:CALORIES, 9:FLOORS,
     //   10:HEART_RATE, 11:FEELS_LIKE, 12:DISTANCE, 13:NOTIFICATIONS,
     //   14:SUN_RISE, 15:SUN_SET, 16:RESPIRATION, 17:RECOVERY_TIME,
-    //   18:DUAL_TIME, 19:RESTING_HR, 20:VO2_MAX
-    const ACTIVE_FIELD_CHARS as String = "ABCDEFGHIJKLMNOPQRSTU";
-    const AOD_FIELD_CHARS    as String = "abcdefghijklmnopqrstu";
+    //   18:DUAL_TIME, 19:RESTING_HR, 20:VO2_MAX, 21:BATTERY_DAYS
+    const ACTIVE_FIELD_CHARS as String = "ABCDEFGHIJKLMNOPQRSTUW";
+    const AOD_FIELD_CHARS    as String = "abcdefghijklmnopqrstu@";
 
     // Weather indices 0..10 (matching DataFields.WX_CLEAR_DAY .. WX_WINDY)
     const ACTIVE_WX_CHARS as String = "0123456789V";
@@ -86,8 +86,8 @@ module FieldIcons {
         isAod as Boolean,
         reading as DataFields.FieldReading or Null
     ) as Void {
-        if (fieldId == DataFields.DATA_BATTERY || fieldId == DataFields.DATA_BATTERY_DAYS) {
-            var ratio = (reading != null && fieldId == DataFields.DATA_BATTERY) ? reading.progress : 0.75f;
+        if (fieldId == DataFields.DATA_BATTERY) {
+            var ratio = (reading != null) ? reading.progress : 0.75f;
             drawHorizontalBatteryIcon(dc, cx, cy, sz, ratio, color, isAod);
             return;
         }
@@ -153,6 +153,7 @@ module FieldIcons {
             case DataFields.DATA_DUAL_TIME:     idx = 18; break;
             case DataFields.DATA_RESTING_HR:    idx = 19; break;
             case DataFields.DATA_VO2_MAX:       idx = 20; break;
+            case DataFields.DATA_BATTERY_DAYS:  idx = 21; break;
             default:
                 return null;
         }
@@ -231,7 +232,7 @@ module FieldIcons {
         }
     }
 
-    // 2. Horizontal Battery Icon (0..100% dynamic fill, shared with DATA_BATTERY_DAYS)
+    // 2. Horizontal Battery Icon (0..100% dynamic fill for DATA_BATTERY)
     function drawHorizontalBatteryIcon(dc as Graphics.Dc, cx as Float, cy as Float, sz as Float, fillRatio as Float, color as Number, isAod as Boolean) as Void {
         dc.setColor(color, Graphics.COLOR_TRANSPARENT);
         var bw = (sz * 1.56f + 0.5f).toNumber();
