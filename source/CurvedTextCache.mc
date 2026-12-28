@@ -15,9 +15,17 @@ import Toybox.WatchUi;
 //   counter-clockwise bottom smile arcs (bottom steps/progress).
 // - Supports direct rotation blitting without persistent cache (e.g. AOD top-right
 //   field after releasing its Graphics Pool buffer on sleep).
+// - Reuses a single tiny shared single-glyph scratch BufferedBitmap across all
+//   instances (lazy allocation, reused in-place when large enough, auto-rebuilt
+//   if evicted from the Graphics Pool) to eliminate per-minute AOD allocations.
 // - Safe fallback to dc.drawText() if drawBitmap2 / createBufferedBitmap fails.
 // =============================================================================
 class CurvedTextCache {
+    // Shared tiny single-glyph scratch bitmap reused across all CurvedTextCache instances
+    private static var _sharedScratchRef as Graphics.BufferedBitmapReference or Null = null;
+    private static var _sharedScratchW as Number = 0;
+    private static var _sharedScratchH as Number = 0;
+
     private var _bufRef as Graphics.BufferedBitmapReference or Null = null;
     private var _bufW as Number = 0;
     private var _bufH as Number = 0;
@@ -292,19 +300,21 @@ class CurvedTextCache {
         bufDc.setColor(Graphics.COLOR_TRANSPARENT, Graphics.COLOR_TRANSPARENT);
         bufDc.clear();
 
-        // Allocate temporary tiny single-glyph scratch buffer (freed on return)
+        // Reuse shared tiny single-glyph scratch buffer (lazy-created, auto-rebuilt if evicted)
         var charBufW = maxCharW + 6;
         var charBufH = fontH.toNumber() + 6;
-        var charBuf = createScratchBitmap(charBufW, charBufH);
+        var charBuf = getSharedScratchBitmap(charBufW, charBufH);
         if (charBuf == null) {
             return null;
         }
 
         var charDc = charBuf.getDc();
-        var pivotX = (charBufW / 2).toFloat();
-        var pivotY = (charBufH / 2).toFloat();
-        var pivotXi = charBufW / 2;
-        var pivotYi = charBufH / 2;
+        var scratchW = charBuf.getWidth();
+        var scratchH = charBuf.getHeight();
+        var pivotXi = scratchW / 2;
+        var pivotYi = scratchH / 2;
+        var pivotX = pivotXi.toFloat();
+        var pivotY = pivotYi.toFloat();
         var xform = new Graphics.AffineTransform();
 
         for (var i = 0; i < len; i++) {
@@ -383,16 +393,18 @@ class CurvedTextCache {
 
         var charBufW = maxCharW + 6;
         var charBufH = fontH.toNumber() + 6;
-        var charBuf = createScratchBitmap(charBufW, charBufH);
+        var charBuf = getSharedScratchBitmap(charBufW, charBufH);
         if (charBuf == null) {
             return false;
         }
 
         var charDc = charBuf.getDc();
-        var pivotX = (charBufW / 2).toFloat();
-        var pivotY = (charBufH / 2).toFloat();
-        var pivotXi = charBufW / 2;
-        var pivotYi = charBufH / 2;
+        var scratchW = charBuf.getWidth();
+        var scratchH = charBuf.getHeight();
+        var pivotXi = scratchW / 2;
+        var pivotYi = scratchH / 2;
+        var pivotX = pivotXi.toFloat();
+        var pivotY = pivotYi.toFloat();
         var xform = new Graphics.AffineTransform();
 
         var degPerPx = ((180.0 / Math.PI) / radius).toFloat();
@@ -440,16 +452,43 @@ class CurvedTextCache {
         return true;
     }
 
-    private function createScratchBitmap(w as Number, h as Number) as Graphics.BufferedBitmap or Null {
+    // Obtain or lazily allocate the shared tiny single-glyph scratch bitmap.
+    // Reuses the existing buffer in-place when dimensions are sufficient,
+    // and automatically rebuilds it if evicted by the Graphics Pool (get() == null).
+    private static function getSharedScratchBitmap(minW as Number, minH as Number) as Graphics.BufferedBitmap or Null {
+        var ref = _sharedScratchRef;
+        if (ref != null && _sharedScratchW >= minW && _sharedScratchH >= minH) {
+            try {
+                var raw = ref.get();
+                if (raw instanceof Graphics.BufferedBitmap) {
+                    return raw as Graphics.BufferedBitmap;
+                }
+            } catch (ex) {
+                DebugLog.logCatch("ctb", ex);
+            }
+            // Evicted or invalid: clear before rebuilding
+            _sharedScratchRef = null;
+        }
+
+        var allocW = (minW > _sharedScratchW) ? minW : _sharedScratchW;
+        var allocH = (minH > _sharedScratchH) ? minH : _sharedScratchH;
+        // Release previous reference first to avoid holding two scratch buffers simultaneously
+        _sharedScratchRef = null;
+        _sharedScratchW = 0;
+        _sharedScratchH = 0;
+
         try {
-            var ref = Graphics.createBufferedBitmap({
-                :width => w,
-                :height => h,
+            var newRef = Graphics.createBufferedBitmap({
+                :width => allocW,
+                :height => allocH,
                 :alphaBlending => Graphics.ALPHA_BLENDING_FULL
             });
-            var raw = ref.get();
-            if (raw instanceof Graphics.BufferedBitmap) {
-                return raw as Graphics.BufferedBitmap;
+            var newRaw = newRef.get();
+            if (newRaw instanceof Graphics.BufferedBitmap) {
+                _sharedScratchRef = newRef;
+                _sharedScratchW = allocW;
+                _sharedScratchH = allocH;
+                return newRaw as Graphics.BufferedBitmap;
             }
         } catch (ex) {
             DebugLog.logCatch("ctb", ex);
