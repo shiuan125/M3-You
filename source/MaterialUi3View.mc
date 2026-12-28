@@ -25,12 +25,6 @@ class MaterialUi3View extends WatchUi.WatchFace {
     private const THEME_COUNT = THEME_MOCHA_COCOA + 1;
     private const STORAGE_LAST_WFC_STYLE = "LastWfcStyleId";
 
-    // Mocha Cocoa (#14) fixed-track progress gradient stops:
-    // t=0.0 Soft Oat Cream -> t=0.5 Velvet Mocha -> t=1.0 Warm Dark Roast Cocoa
-    private const MOCHA_GRAD_START = 0xF4E4D4;
-    private const MOCHA_GRAD_MID   = 0xC9906C;
-    private const MOCHA_GRAD_END   = 0x8F563A;
-
     private const THEME_PALETTES as Array<Array<Number>> = [
         // 0: Lavender Mono
         [
@@ -130,7 +124,7 @@ class MaterialUi3View extends WatchUi.WatchFace {
             0xC494FF, 0x210845, 0xFFCA3A, 0x2B0F4E, 0xE6D3FF, 0x2A0B52,
             0x24123D, 0xFFE58F, 0xFFC93C, 0x5A3D82
         ],
-        // 14: Mocha Cocoa (Velvet Oat Cream x Mocha Cocoa with fixed-track gradient progress bars)
+        // 14: Mocha Cocoa (Velvet Oat Cream x Mocha Cocoa)
         [
             0xF3E6D8, 0xF4E4D4, 0x2C1F1A, 0xF3E6D8,
             0xF2E2D2, 0xB98060, 0x342119, 0xF5E8DA,
@@ -743,38 +737,34 @@ class MaterialUi3View extends WatchUi.WatchFace {
                 dc.fillCircle(_battCapEX, _battCapEY, _battCapR);
             }
             if (progress > 0.005f) {
-                if (_themeIndex == THEME_MOCHA_COCOA) {
-                    drawTopArcMochaGradient(dc, progress);
-                } else {
-                    var fillSpan = (_battArcStartInt - _battArcEndInt).toFloat();
-                    var targetEndInt = (_battArcStartInt.toFloat() - fillSpan * progress + 0.5f).toNumber();
-                    if (targetEndInt < _battArcEndInt) { targetEndInt = _battArcEndInt; }
-                    if (targetEndInt > _battArcStartInt) { targetEndInt = _battArcStartInt; }
+                var fillSpan = (_battArcStartInt - _battArcEndInt).toFloat();
+                var targetEndInt = (_battArcStartInt.toFloat() - fillSpan * progress + 0.5f).toNumber();
+                if (targetEndInt < _battArcEndInt) { targetEndInt = _battArcEndInt; }
+                if (targetEndInt > _battArcStartInt) { targetEndInt = _battArcStartInt; }
 
-                    if (targetEndInt != _battFillEndInt) {
-                        _battFillEndInt = targetEndInt;
-                        if (targetEndInt == _battArcEndInt) {
-                            _battFillCapX = _battCapEX;
-                            _battFillCapY = _battCapEY;
-                        } else if (targetEndInt == _battArcStartInt) {
-                            _battFillCapX = _battCapSX;
-                            _battFillCapY = _battCapSY;
-                        } else {
-                            var fRad = Math.toRadians(targetEndInt.toFloat());
-                            _battFillCapX = Math.round(_battCxInt.toFloat() + _battArcRInt.toFloat() * Math.cos(fRad)).toNumber();
-                            _battFillCapY = Math.round(_battCyInt.toFloat() - _battArcRInt.toFloat() * Math.sin(fRad)).toNumber();
-                        }
-                    }
-
-                    dc.setColor(_cBattArc, Graphics.COLOR_TRANSPARENT);
-                    if (targetEndInt < _battArcStartInt) {
-                        dc.setPenWidth(_battPenW);
-                        dc.drawArc(_battCxInt, _battCyInt, _battArcRInt, Graphics.ARC_CLOCKWISE, _battArcStartInt, targetEndInt);
-                        dc.fillCircle(_battCapSX, _battCapSY, _battCapR);
-                        dc.fillCircle(_battFillCapX, _battFillCapY, _battCapR);
+                if (targetEndInt != _battFillEndInt) {
+                    _battFillEndInt = targetEndInt;
+                    if (targetEndInt == _battArcEndInt) {
+                        _battFillCapX = _battCapEX;
+                        _battFillCapY = _battCapEY;
+                    } else if (targetEndInt == _battArcStartInt) {
+                        _battFillCapX = _battCapSX;
+                        _battFillCapY = _battCapSY;
                     } else {
-                        dc.fillCircle(_battCapSX, _battCapSY, _battCapR);
+                        var fRad = Math.toRadians(targetEndInt.toFloat());
+                        _battFillCapX = Math.round(_battCxInt.toFloat() + _battArcRInt.toFloat() * Math.cos(fRad)).toNumber();
+                        _battFillCapY = Math.round(_battCyInt.toFloat() - _battArcRInt.toFloat() * Math.sin(fRad)).toNumber();
                     }
+                }
+
+                dc.setColor(_cBattArc, Graphics.COLOR_TRANSPARENT);
+                if (targetEndInt < _battArcStartInt) {
+                    dc.setPenWidth(_battPenW);
+                    dc.drawArc(_battCxInt, _battCyInt, _battArcRInt, Graphics.ARC_CLOCKWISE, _battArcStartInt, targetEndInt);
+                    dc.fillCircle(_battCapSX, _battCapSY, _battCapR);
+                    dc.fillCircle(_battFillCapX, _battFillCapY, _battCapR);
+                } else {
+                    dc.fillCircle(_battCapSX, _battCapSY, _battCapR);
                 }
             }
         }
@@ -1210,11 +1200,7 @@ class MaterialUi3View extends WatchUi.WatchFace {
             }
         }
         if (progress > 0.005f) {
-            if (!isAod && _themeIndex == THEME_MOCHA_COCOA) {
-                drawWavyArcCCWMochaGradient(dc, baseCx, baseCy, progR, progThick, progStart, activeEnd, progEnd, progStart, waveAmp, waveLenDeg);
-            } else {
-                drawWavyArcCCW(dc, baseCx, baseCy, progR, progThick, progStart, activeEnd, progStart, waveAmp, waveLenDeg, waveActCol);
-            }
+            drawWavyArcCCW(dc, baseCx, baseCy, progR, progThick, progStart, activeEnd, progStart, waveAmp, waveLenDeg, waveActCol);
         }
 
         // Icon + value curved along concentric smile arc centered at 270 deg (Active & AOD synced)
@@ -1307,125 +1293,6 @@ class MaterialUi3View extends WatchUi.WatchFace {
     // -------------------------------------------------------------------------
     // Arc Drawing Helpers
     // -------------------------------------------------------------------------
-    private function sampleMochaGradient(t as Float) as Number {
-        if (t <= 0.0f) {
-            return MOCHA_GRAD_START;
-        }
-        if (t >= 1.0f) {
-            return MOCHA_GRAD_END;
-        }
-        if (t < 0.5f) {
-            return ColorUtils.mix(MOCHA_GRAD_START, MOCHA_GRAD_MID, t * 2.0f);
-        }
-        return ColorUtils.mix(MOCHA_GRAD_MID, MOCHA_GRAD_END, (t - 0.5f) * 2.0f);
-    }
-
-    // Fixed-track gradient for Mocha Cocoa (#14) top-right arc:
-    // Left (t=0.0, _battArcStartInt) Soft Oat Cream -> Right (t=1.0, _battArcEndInt) Warm Dark Roast Cocoa
-    private function drawTopArcMochaGradient(dc as Dc, progress as Float) as Void {
-        var p = progress;
-        if (p < 0.0f) { p = 0.0f; }
-        if (p > 1.0f) { p = 1.0f; }
-
-        var startDeg = _battArcStartInt.toFloat();
-        var fullSpan = (_battArcStartInt - _battArcEndInt).toFloat();
-        var activeSpan = fullSpan * p;
-
-        dc.setColor(sampleMochaGradient(0.0f), Graphics.COLOR_TRANSPARENT);
-        dc.fillCircle(_battCapSX, _battCapSY, _battCapR);
-        if (activeSpan <= 0.1f) {
-            return;
-        }
-
-        var steps = (activeSpan * 2.0f + 0.5f).toNumber();
-        if (steps < 2) { steps = 2; }
-
-        var cxF = _battCxInt.toFloat();
-        var cyF = _battCyInt.toFloat();
-        var rF  = _battArcRInt.toFloat();
-        var prevX = _battCapSX;
-        var prevY = _battCapSY;
-
-        dc.setPenWidth(_battPenW);
-        for (var i = 1; i <= steps; i++) {
-            var frac = i.toFloat() / steps.toFloat();
-            var deg = startDeg - activeSpan * frac;
-            var rad = Math.toRadians(deg);
-            var px = Math.round(cxF + rF * Math.cos(rad)).toNumber();
-            var py = Math.round(cyF - rF * Math.sin(rad)).toNumber();
-
-            var tSeg = ((i.toFloat() - 0.5f) / steps.toFloat()) * p;
-            dc.setColor(sampleMochaGradient(tSeg), Graphics.COLOR_TRANSPARENT);
-            dc.drawLine(prevX, prevY, px, py);
-
-            prevX = px;
-            prevY = py;
-        }
-
-        dc.setColor(sampleMochaGradient(p), Graphics.COLOR_TRANSPARENT);
-        dc.fillCircle(prevX, prevY, _battCapR);
-    }
-
-    // Fixed-track gradient for Mocha Cocoa (#14) bottom wavy progress bar:
-    // Left (t=0.0, phaseOriginDeg) Soft Oat Cream -> Right (t=1.0, fullEndDeg) Warm Dark Roast Cocoa
-    private function drawWavyArcCCWMochaGradient(
-        dc as Dc,
-        cx as Float,
-        cy as Float,
-        radius as Float,
-        penWidth as Number,
-        startDeg as Float,
-        endDeg as Float,
-        fullEndDeg as Float,
-        phaseOriginDeg as Float,
-        amp as Float,
-        waveLenDeg as Float
-    ) as Void {
-        var span = endDeg - startDeg;
-        if (span <= 0.1f) {
-            return;
-        }
-        var fullSpan = fullEndDeg - phaseOriginDeg;
-        if (fullSpan <= 0.1f) {
-            fullSpan = 1.0f;
-        }
-
-        var capR = (penWidth / 2.0f + 0.35f).toNumber();
-        if (capR < 1) { capR = 1; }
-
-        var steps = (span * 2.2f).toNumber();
-        if (steps < 6) { steps = 6; }
-
-        var prevX = 0;
-        var prevY = 0;
-        var prevDeg = startDeg;
-        dc.setPenWidth(penWidth);
-
-        for (var i = 0; i <= steps; i++) {
-            var deg = startDeg + (span * i.toFloat() / steps.toFloat());
-            var phase = (2.0 * Math.PI * (deg - phaseOriginDeg)) / waveLenDeg;
-            var r = radius + amp * Math.sin(phase);
-            var rad = Math.toRadians(deg);
-            var px = (cx + r * Math.cos(rad)).toNumber();
-            var py = (cy - r * Math.sin(rad)).toNumber();
-
-            if (i > 0) {
-                var midDeg = (prevDeg + deg) * 0.5f;
-                var tSeg = (midDeg - phaseOriginDeg) / fullSpan;
-                dc.setColor(sampleMochaGradient(tSeg), Graphics.COLOR_TRANSPARENT);
-                dc.drawLine(prevX, prevY, px, py);
-            }
-            if (penWidth >= 4 && (i == 0 || i == steps || (i % 2) == 0)) {
-                var tPt = (deg - phaseOriginDeg) / fullSpan;
-                dc.setColor(sampleMochaGradient(tPt), Graphics.COLOR_TRANSPARENT);
-                dc.fillCircle(px, py, capR);
-            }
-            prevX = px;
-            prevY = py;
-            prevDeg = deg;
-        }
-    }
-
     private function drawWavyArcCCW(
         dc as Dc,
         cx as Float,
