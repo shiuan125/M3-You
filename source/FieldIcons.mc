@@ -14,7 +14,7 @@ module FieldIcons {
     var _fontSm as WatchUi.FontResource or Null = null;
     var _smCutoffSz as Float = 11.5f;
 
-    // Printable ASCII glyph maps (must stay in exact sync with tools/gen_icon_font.py)
+    // Printable ASCII glyph maps (must stay in exact sync with the generated Icon BMFont glyphs in resources*/fonts/icons_*.fnt)
     // Field indices 0..21:
     //   0:STEPS, 1:BODY_BATTERY, 2:STRESS, 3:INTENSITY_MIN, 4:PRECIP_CHANCE,
     //   5:HUMIDITY, 6:UV_INDEX, 7:MOVE_BAR (v6), 8:CALORIES, 9:FLOORS,

@@ -95,7 +95,7 @@ M3-You/
 │   ├── MaterialUi3View.mc       # 主錶面與 AOD 繪製、15 套主題與三解析度版面
 │   ├── CurvedTextCache.mc       # 做法 3B 三弧（左上日期、右上欄位、底部步數）離屏緩衝快取
 │   ├── DataFields.mc            # 5 槽位資料查詢、54/54 天氣映射、39 時區遷移、Complications 日出日落與防呆
-│   ├── FieldIcons.mc            # 32 種 Icon BMFont 查詢繪製與動態向量圖示（電池、日夜天氣備援等）
+│   ├── FieldIcons.mc            # 33 種 Icon BMFont 查詢繪製與動態向量圖示（電池、日夜天氣備援等）
 │   ├── HolidayEggs.mc           # 8 種公曆／農曆節日彩蛋（Rez.JsonData 分節日延遲載入與單日快取）
 │   ├── SettingsMenu.mc          # 手錶端 WatchUi.Menu2 互動設定介面（15 套主題、5 槽位、39 時區）
 │   ├── ColorUtils.mc            # 色彩混合與 AOD 降暗工具
