@@ -2,6 +2,7 @@
 """
 Generate custom condensed bold anti-aliased BMFonts (RobotoCondensed-Bold) for M3 You watch face:
 - resources/fonts/ui_bold.fnt & ui_bold_sm.fnt (390x390 vivoactive 6: 22px / 19px)
+- resources-round-416x416/fonts/ui_bold.fnt & ui_bold_sm.fnt (416x416 Forerunner 265: 24px / 20px)
 - resources-round-454x454/fonts/ui_bold.fnt & ui_bold_sm.fnt (454x454 Venu 3: 25px / 22px)
 
 Ensures 100% identical true bold condensed typography across devices for:
@@ -233,6 +234,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--font", type=str, default=None, help="Explicit path to TTF/OTF font file (overrides auto-detection)")
     parser.add_argument("--font-dir", action="append", default=None, help="Additional font search directory (may be specified multiple times)")
     parser.add_argument("--scale-x", type=float, default=None, help="Override horizontal scale factor (default: 1.0 for Condensed, 0.84 for fallback)")
+    parser.add_argument("--res", nargs="+", choices=["390", "416", "454"], default=["390", "416", "454"], help="Target screen resolutions to generate (default: 390 416 454)")
     args = parser.parse_args(argv)
 
     configure_cli_overrides(font_path=args.font, font_dirs=args.font_dir)
@@ -241,15 +243,23 @@ def main(argv: list[str] | None = None) -> int:
         scale_x = args.scale_x
     print(f"Using TTF: {ttf_path} (scale_x={scale_x:.2f})")
 
-    # 390x390 (vivoactive 6)
-    res_390 = os.path.join(BASE_DIR, "resources", "fonts")
-    generate_ui_bmfont(res_390, "ui_bold", font_size=22, ttf_path=ttf_path, scale_x=scale_x)
-    generate_ui_bmfont(res_390, "ui_bold_sm", font_size=19, ttf_path=ttf_path, scale_x=scale_x)
+    if "390" in args.res:
+        # 390x390 (vivoactive 6)
+        res_390 = os.path.join(BASE_DIR, "resources", "fonts")
+        generate_ui_bmfont(res_390, "ui_bold", font_size=22, ttf_path=ttf_path, scale_x=scale_x)
+        generate_ui_bmfont(res_390, "ui_bold_sm", font_size=19, ttf_path=ttf_path, scale_x=scale_x)
 
-    # 454x454 (Venu 3)
-    res_454 = os.path.join(BASE_DIR, "resources-round-454x454", "fonts")
-    generate_ui_bmfont(res_454, "ui_bold", font_size=25, ttf_path=ttf_path, scale_x=scale_x)
-    generate_ui_bmfont(res_454, "ui_bold_sm", font_size=22, ttf_path=ttf_path, scale_x=scale_x)
+    if "416" in args.res:
+        # 416x416 (Forerunner 265)
+        res_416 = os.path.join(BASE_DIR, "resources-round-416x416", "fonts")
+        generate_ui_bmfont(res_416, "ui_bold", font_size=24, ttf_path=ttf_path, scale_x=scale_x)
+        generate_ui_bmfont(res_416, "ui_bold_sm", font_size=20, ttf_path=ttf_path, scale_x=scale_x)
+
+    if "454" in args.res:
+        # 454x454 (Venu 3)
+        res_454 = os.path.join(BASE_DIR, "resources-round-454x454", "fonts")
+        generate_ui_bmfont(res_454, "ui_bold", font_size=25, ttf_path=ttf_path, scale_x=scale_x)
+        generate_ui_bmfont(res_454, "ui_bold_sm", font_size=22, ttf_path=ttf_path, scale_x=scale_x)
 
     return 0
 

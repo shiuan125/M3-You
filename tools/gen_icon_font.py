@@ -4,7 +4,7 @@ Generate monochrome geometric Icon BMFonts for Material UI 3 (M3 You) Garmin Wat
 Outputs AngelCode BMFont (.fnt + 8-bit grayscale .png) compatible with Connect IQ SDK 9.3.0
 and dc.setColor(fgColor, Graphics.COLOR_TRANSPARENT) across all 14 themes & AOD mode.
 
-Two size tiers are generated per target resolution (390x390 vivoactive6 & 454x454 venu3):
+Two size tiers are generated per target resolution (390x390 vivoactive6, 416x416 fr265 & 454x454 venu3):
   - icons_md.fnt : Standard chip & bottom-wave icons
   - icons_sm.fnt : Compact top-arc & narrow-pill icons
 
@@ -14,6 +14,7 @@ All 32 static monochrome icons (21 data fields + 11 day/night weather icons) x 2
 = 64 glyphs are baked into each Icon BMFont atlas.
 """
 
+import argparse
 import math
 import os
 import sys
@@ -926,15 +927,39 @@ def generate_sheet_preview(out_path: str):
 
 
 if __name__ == "__main__":
-    # 390x390 (vivoactive6; also fallback for 416x416)
-    res_390 = os.path.join(BASE_DIR, "resources", "fonts")
-    generate_icon_font(res_390, "icons_md", sz_std=13.4, sz_bb_stress=15.8, cell_px=36)
-    generate_icon_font(res_390, "icons_sm", sz_std=9.5,  sz_bb_stress=9.8,  cell_px=24)
+    parser = argparse.ArgumentParser(description="Generate monochrome geometric Icon BMFonts for M3 You")
+    parser.add_argument(
+        "--res",
+        nargs="+",
+        choices=["390", "416", "454"],
+        default=["390", "416", "454"],
+        help="Target screen resolutions to generate (default: 390 416 454)",
+    )
+    parser.add_argument(
+        "preview_out",
+        nargs="?",
+        default=None,
+        help="Optional output path for inspection preview sheet PNG",
+    )
+    args = parser.parse_args()
 
-    # 454x454 (venu3)
-    res_454 = os.path.join(BASE_DIR, "resources-round-454x454", "fonts")
-    generate_icon_font(res_454, "icons_md", sz_std=15.6, sz_bb_stress=18.4, cell_px=42)
-    generate_icon_font(res_454, "icons_sm", sz_std=11.0, sz_bb_stress=11.4, cell_px=26)
+    if "390" in args.res:
+        # 390x390 (vivoactive6)
+        res_390 = os.path.join(BASE_DIR, "resources", "fonts")
+        generate_icon_font(res_390, "icons_md", sz_std=13.4, sz_bb_stress=15.8, cell_px=36)
+        generate_icon_font(res_390, "icons_sm", sz_std=9.5,  sz_bb_stress=9.8,  cell_px=24)
 
-    if len(sys.argv) > 1:
-        generate_sheet_preview(sys.argv[1])
+    if "416" in args.res:
+        # 416x416 (fr265)
+        res_416 = os.path.join(BASE_DIR, "resources-round-416x416", "fonts")
+        generate_icon_font(res_416, "icons_md", sz_std=14.3, sz_bb_stress=16.9, cell_px=38)
+        generate_icon_font(res_416, "icons_sm", sz_std=10.1, sz_bb_stress=10.5, cell_px=25)
+
+    if "454" in args.res:
+        # 454x454 (venu3)
+        res_454 = os.path.join(BASE_DIR, "resources-round-454x454", "fonts")
+        generate_icon_font(res_454, "icons_md", sz_std=15.6, sz_bb_stress=18.4, cell_px=42)
+        generate_icon_font(res_454, "icons_sm", sz_std=11.0, sz_bb_stress=11.4, cell_px=26)
+
+    if args.preview_out:
+        generate_sheet_preview(args.preview_out)
