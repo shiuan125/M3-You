@@ -22,7 +22,7 @@
 
 | 字型名稱 | 來源 | 用途 | 版權宣告 / 原授權條款 |
 | --- | --- | --- | --- |
-| **Bionic Bold** (`Bionici Bold`, v1.201) | Garmin Connect IQ SDK 字型快取（`Bionic_Bold.ttf`） | `tools/gen_store_assets.py` 模擬渲染弧形文字 | `Copyright (c) 2014 by Austen. All rights reserved.` — **SIL Open Font License 1.1 (OFL-1.1)**（<https://openfontlicense.org>，全文見 [licenses/OFL-1.1.txt](licenses/OFL-1.1.txt)） |
+| **Bionic Bold** (`Bionici Bold`, v1.201) | Garmin Connect IQ SDK 字型快取（`Bionic_Bold.ttf`） | 僅保留於 `tools/font_resolver.py` 跨平台候選字型清單，供本機預覽工具（如 `tools/render_preview.py`）備援使用（`tools/gen_store_assets.py` 已改為模擬器實拍截圖），未隨儲存庫或 `.iq` 分發 | `Copyright (c) 2014 by Austen. All rights reserved.` — **SIL Open Font License 1.1 (OFL-1.1)**（<https://openfontlicense.org>，全文見 [licenses/OFL-1.1.txt](licenses/OFL-1.1.txt)） |
 | **Segoe UI / Segoe UI Bold** (`segoeui.ttf` / `segoeuib.ttf`) | Windows 作業系統內建 | `tools/render_preview.py` 與 `tools/gen_store_assets.py` 本機英文標籤與 UI 預覽 | Microsoft 專有系統字型（Proprietary, Windows OS 內建），僅限開發者本機預覽使用，未再散布 |
 | **Microsoft JhengHei / Bold** (`msjh.ttc` / `msjhbd.ttc`) | Windows 作業系統內建 | `tools/render_preview.py` 與 `tools/gen_store_assets.py` 本機正體中文預覽圖標題 | Microsoft / Monotype 專有系統字型（Proprietary, Windows OS 內建），僅限開發者本機預覽使用，未再散布 |
 | **跨平台備援系統字型**（macOS PingFang / SF / Helvetica Neue；Linux Noto Sans CJK / DejaVu Sans / Liberation Sans 等） | 各作業系統內建或本機套件安裝 | 非 Windows 環境執行預覽與上架圖腳本時之自動備援字型 | 依各作業系統或字型套件原授權條款，未隨本儲存庫分發 |
@@ -31,4 +31,4 @@
 
 ## 三、Garmin 裝置執行期內建系統字型
 
-本錶面在手錶端繪製弧形日期、進度條標籤與資料欄位數值時，優先使用已打包之 `ui_bold*.fnt` 衍生 BMFont（見第一節）；僅在未命中自訂 BMFont 或繪製系統設定選單（`WatchUi.Menu2`）時，透過 Garmin Connect IQ SDK 呼叫手錶韌體內建字型（包含 `RobotoCondensedBold`、`BionicBold`、`RobotoRegular` 及系統點陣字型常數 `FONT_SMALL`、`FONT_TINY`、`FONT_XTINY`）。上述字型均為 Garmin 裝置韌體既有資源，**未隨本儲存庫或 `.iq` 套件打包或分發**。
+本錶面於全機型繪製 UI 標籤、資料欄位數值與弧形文字時，均使用已打包之自訂 `ui_bold`／`ui_bold_sm` 衍生 BMFont（見第一節）；僅在極端情況 Graphics Pool 記憶體不足而退回水平文字，或繪製手錶系統設定選單（`WatchUi.Menu2`）時，才使用裝置內建預設字型（如 `FONT_SMALL`、`FONT_TINY`、`FONT_XTINY`）。上述字型均為 Garmin 裝置韌體既有資源，**未隨本儲存庫或 `.iq` 套件打包或分發**。

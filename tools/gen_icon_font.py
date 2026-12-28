@@ -2,7 +2,7 @@
 """
 Generate monochrome geometric Icon BMFonts for Material UI 3 (M3 You) Garmin Watch Face.
 Outputs AngelCode BMFont (.fnt + 8-bit grayscale .png) compatible with Connect IQ SDK 9.3.0
-and dc.setColor(fgColor, Graphics.COLOR_TRANSPARENT) across all 14 themes & AOD mode.
+and dc.setColor(fgColor, Graphics.COLOR_TRANSPARENT) across all 15 themes & AOD mode.
 
 Two size tiers are generated per target resolution (390x390 vivoactive6, 416x416 fr265 & 454x454 venu3):
   - icons_md.fnt : Standard chip & bottom-wave icons
